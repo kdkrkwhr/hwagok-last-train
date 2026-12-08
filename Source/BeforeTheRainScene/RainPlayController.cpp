@@ -5,6 +5,7 @@
 #include "RainStationEncounter.h"
 #include "RainStagePortal.h"
 #include "RainFriends.h"
+#include "RainExitFourQuest.h"
 #include "RainLastTrainPrologue.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/BoxComponent.h"
@@ -126,7 +127,19 @@ void ARainPlayController::ConnectHub(ARainDialogueGameMode* Mode, AActor* Camera
     if (!CourtyardStart || !DungeonEntrance || PartyPawns.IsEmpty())
         UE_LOG(LogTemp, Warning, TEXT("Rain travel requires a courtyard arrival, destination portal and valid roster."));
     SetViewTarget(Camera);
-    if (bRpgFlow && CourtyardStart) RainFriends::Spawn(*GetWorld(), *CourtyardStart);
+    if (bRpgFlow && CourtyardStart)
+    {
+        RainFriends::Spawn(*GetWorld(),*CourtyardStart);
+        if (!ARainExitFourQuest::Find(*GetWorld()))
+        {
+            FActorSpawnParameters QuestParams;
+            QuestParams.ObjectFlags=RF_Transient;
+            QuestParams.Owner=this;
+            const FVector YardOrigin=CourtyardStart->GetActorLocation()+FVector(258,5,-96);
+            if (auto* Quest=GetWorld()->SpawnActor<ARainExitFourQuest>(YardOrigin,FRotator::ZeroRotator,QuestParams))
+                if (!Quest->Build()) Quest->Destroy();
+        }
+    }
     const bool bExistingQA=FParse::Param(Args,TEXT("RainRpgQA")) ||
         FParse::Param(Args,TEXT("RainRpgJourneyQA")) || FParse::Param(Args,TEXT("RainSkipOpening"));
     if (!(bRpgFlow && !bExistingQA && StartLastTrainOpening()))

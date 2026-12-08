@@ -1,6 +1,7 @@
 #include "RainPlayController.h"
 #include "RainStagePortal.h"
 #include "RainFriends.h"
+#include "RainExitFourQuest.h"
 #include "RainCourtyardView.h"
 #include "RainEncounterJournal.h"
 #include "RainStageRendering.h"
@@ -45,6 +46,12 @@ FText ARainPlayController::GetStageTravelHint() const
         return PendingStream==WorkshopStream ? LOCTEXT("LoadingWorkshop","장난감 공방으로 이동 중…")
             : LOCTEXT("LoadingStation","화곡역으로 이동 중…");
     if (bStageTravelError) return LOCTEXT("StageRetry","장소를 준비하지 못했습니다. 다시 이동해 주세요.");
+    if (bRpgFlow && IsInCourtyard() && GetPawn())
+        if (const auto* Quest=ARainExitFourQuest::Find(*GetWorld()))
+        {
+            const FText PuzzleHint=Quest->Hint(*GetPawn());
+            if (!PuzzleHint.IsEmpty()) return PuzzleHint;
+        }
     if (const auto* Portal=NearbyPortal())
     {
         switch (Portal->Destination)
@@ -87,6 +94,12 @@ void ARainPlayController::InteractPressed()
         EnterCourtyard();
         return;
     }
+    if (bRpgFlow && IsInCourtyard() && GetPawn())
+        if (auto* Quest=ARainExitFourQuest::Find(*GetWorld()); Quest && Quest->Interact(*GetPawn()))
+        {
+            ActiveFriend=INDEX_NONE;
+            return;
+        }
     if (const auto* Portal=NearbyPortal())
     {
         UE_LOG(LogTemp,Display,TEXT("RAIN_INTERACT destination=%s"),*UEnum::GetValueAsString(Portal->Destination));
@@ -107,7 +120,11 @@ void ARainPlayController::InteractPressed()
     else if (bRpgFlow && IsInCourtyard() && GetPawn())
     {
         ActiveFriend = RainFriends::Nearby(*GetPawn());
-        if (ActiveFriend!=INDEX_NONE) FriendLineUntil=GetWorld()->GetTimeSeconds()+6.f;
+        if (ActiveFriend!=INDEX_NONE)
+        {
+            FriendLineUntil=GetWorld()->GetTimeSeconds()+6.f;
+            if (auto* Quest=ARainExitFourQuest::Find(*GetWorld())) Quest->HeardFriend(ActiveFriend);
+        }
     }
     else if (IsAtWorkshopBook())
     {

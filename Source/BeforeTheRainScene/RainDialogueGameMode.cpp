@@ -5,6 +5,7 @@
 #include "CasualHeroine.h"
 #include "RainPlayController.h"
 #include "RainFriends.h"
+#include "RainExitFourQuest.h"
 #include "RainParty.h"
 #include "RainEncounterJournal.h"
 #include "RainStationEncounter.h"
@@ -510,6 +511,29 @@ void ARainDialogueGameMode::BuildDialogue()
         static const FSlateRoundedBoxBrush NpcTalkPanel(FLinearColor(.016f,.028f,.037f,.96f),14.f);
         TravelHint=SNew(SOverlay)
             + SOverlay::Slot() [ RainFriends::MakeNameOverlay(PC) ]
+            + SOverlay::Slot().VAlign(VAlign_Top).HAlign(HAlign_Left).Padding(FMargin(22,24,12,0))
+            [
+                SNew(SBorder).BorderImage(&NpcTalkPanel).Padding(FMargin(15,10,15,11))
+                .Visibility_Lambda([PC] {return PC->IsRpgFlow() && PC->IsInCourtyard()
+                    && ARainExitFourQuest::Find(*PC->GetWorld()) ? EVisibility::HitTestInvisible : EVisibility::Collapsed;})
+                [
+                    SNew(SVerticalBox)
+                    + SVerticalBox::Slot().AutoHeight().Padding(0,0,0,5)
+                    [
+                        SNew(STextBlock).Text(LOCTEXT("ExitFourTitle","사라진 4번 출구"))
+                        .Font(FCoreStyle::GetDefaultFontStyle("Bold",19))
+                        .ColorAndOpacity(FLinearColor(.58f,.92f,.80f))
+                    ]
+                    + SVerticalBox::Slot().AutoHeight()
+                    [
+                        SNew(STextBlock).Text_Lambda([PC] {
+                            if (const auto* Quest=ARainExitFourQuest::Find(*PC->GetWorld())) return Quest->Objective();
+                            return FText::GetEmpty();
+                        }).Font(FCoreStyle::GetDefaultFontStyle("Regular",15)).WrapTextAt(310.f)
+                        .ColorAndOpacity(FLinearColor(.94f,.95f,.94f))
+                    ]
+                ]
+            ]
             + SOverlay::Slot().VAlign(VAlign_Bottom).HAlign(HAlign_Center).Padding(14)
             [
                 SNew(SBorder).BorderImage(&Panel).Padding(FMargin(12,6))

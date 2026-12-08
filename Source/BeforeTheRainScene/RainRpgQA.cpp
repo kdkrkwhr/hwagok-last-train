@@ -5,6 +5,7 @@
 #include "RainStagePortal.h"
 #include "RainParty.h"
 #include "RainFriends.h"
+#include "RainExitFourQuest.h"
 #include "RainRpgCameraArm.h"
 #include "Camera/PlayerCameraManager.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -112,6 +113,95 @@ void ARainPlayController::RunRpgQA()
         !GetStageTravelHint().ToString().Contains(RainFriends::Name(10).ToString()) ||
         !GetStageTravelHint().ToString().Contains(RainFriends::Line(10).ToString()))
         return Finish(false, TEXT("nearby NPC must speak without switching possession"));
+    if (FParse::Param(FCommandLine::Get(),TEXT("RainExitFourQA")))
+    {
+        auto* Quest=ARainExitFourQuest::Find(*GetWorld());
+        if (!Quest || Quest->ClueCount()!=0 || Quest->IsOpen())
+            return Finish(false,TEXT("exit four quest must start locked"));
+        auto At=[&](FVector Floor)
+        {
+            if (auto* Body=Cast<ARainActionCharacter>(Member))
+                Body->GetCharacterMovement()->StopMovementImmediately();
+            Member->SetActorLocation(Floor+FVector(0,0,Member->GetSimpleCollisionHalfHeight()+4.),
+                false,nullptr,ETeleportType::ResetPhysics);
+        };
+        const FVector NearOdd=Quest->WindowSpot()+FVector(0,56,0);
+        At(NearOdd);
+        InteractPressed();
+        if (Quest->IsOpen() || !GetStageTravelHint().ToString().Contains(TEXT("단서")))
+            return Finish(false,TEXT("opening early must give a clue hint, not open the passage"));
+        const int32 Indices[]={12,7,7,14};
+        const int32 Counts[]={1,2,2,3};
+        for (int32 I=0;I<UE_ARRAY_COUNT(Indices);++I)
+        {
+            AActor* NPC=RainFriends::Find(*GetWorld(),Indices[I]);
+            if (!NPC) return Finish(false,TEXT("quest clue NPC unavailable"));
+            const FVector Face=NPC->GetActorForwardVector().GetSafeNormal2D();
+            const FVector Side=FVector::CrossProduct(FVector::UpVector,Face);
+            bool bReachable=false;
+            for (float Range : {98.f,75.f,54.f,32.f})
+            {
+                for (float Offset : {28.f,-28.f,52.f,-52.f,0.f})
+                {
+                    At(NPC->GetActorLocation()+Face*Range+Side*Offset);
+                    if (!NearbyPortal() && RainFriends::Nearby(*Member)==Indices[I] && Quest->Hint(*Member).IsEmpty())
+                    { bReachable=true; break; }
+                }
+                if (bReachable) break;
+            }
+            if (!bReachable) return Finish(false,TEXT("quest NPC must be reachable by normal interaction"));
+            InteractPressed();
+            if (ActiveFriend!=Indices[I] || Quest->ClueCount()!=Counts[I])
+                return Finish(false,TEXT("NPC clues must work out of order and never duplicate"));
+        }
+        At(Quest->WindowSpot(true)+FVector(0,55,0));
+        InteractPressed();
+        if (Quest->IsOpen() || !GetStageTravelHint().ToString().Contains(TEXT("그림")))
+            return Finish(false,TEXT("the ordinary window must reject the three clues"));
+        At(NearOdd);
+        InteractPressed();
+        if (!Quest->IsOpen() || Quest->IsInside(*Member))
+            return Finish(false,TEXT("the matching window must reveal, not skip, the passage"));
+        Quest->Tick(.6f); // Advance the same slide animation before testing the second press.
+        InteractPressed();
+        if (GetPawn()!=Member || !Quest->IsInside(*Member) || Quest->HasMap())
+            return Finish(false,TEXT("entering the passage must retain the protagonist and leave the reward collectible"));
+        FHitResult Floor;
+        const FVector RoomCenter=Quest->ChamberSpot(0);
+        if (!GetWorld()->LineTraceSingleByChannel(Floor,RoomCenter+FVector(0,0,60),RoomCenter-FVector(0,0,70),ECC_Visibility))
+            return Finish(false,TEXT("the passage requires a solid walkable floor"));
+        At(Quest->ChamberSpot(214));
+        InteractPressed();
+        InteractPressed();
+        if (!Quest->HasMap()) return Finish(false,TEXT("the route fragment was not collected"));
+        At(Quest->ChamberSpot(-267));
+        InteractPressed();
+        if (Quest->IsInside(*Member) || !Quest->IsOpen() || !Quest->HasMap() || GetPawn()!=Member)
+            return Finish(false,TEXT("return to the courtyard must retain quest completion"));
+        if (FParse::Param(FCommandLine::Get(),TEXT("RainExitFourShot")))
+        {
+            At(NearOdd);
+            InteractPressed();
+            if (!Quest->IsInside(*Member)) return Finish(false,TEXT("completed passage must remain accessible"));
+            At(Quest->ChamberSpot(47));
+            SetControlRotation(FRotator(-2.f,0,0));
+            GetWorldTimerManager().ClearTimer(DoorCutTimer);
+            GetWorldTimerManager().ClearTimer(DoorRevealTimer);
+            TravelDestination.Reset();
+            if (PlayerCameraManager) PlayerCameraManager->StopCameraFade();
+            SetViewTarget(Member);
+            FTimerHandle Snap;
+            GetWorldTimerManager().SetTimer(Snap,FTimerDelegate::CreateWeakLambda(this,[this,Finish]
+            {
+                FScreenshotRequest::RequestScreenshot(TEXT("Hwagok-Exit-Four-Passage"),true,false,false,FIntRect(),true);
+                FTimerHandle Done;
+                GetWorldTimerManager().SetTimer(Done,FTimerDelegate::CreateWeakLambda(this,[Finish]
+                { Finish(true,TEXT("exit four: gate, unique clues, false window, walkable room, reward and return")); }),.8f,false);
+            }),1.5f,false);
+            return;
+        }
+        return Finish(true,TEXT("exit four: gate, unique clues, false window, walkable room, reward and return"));
+    }
     if (FParse::Param(FCommandLine::Get(), TEXT("RainFeatureCapture")))
     {
         GetWorldTimerManager().ClearTimer(DoorCutTimer);
