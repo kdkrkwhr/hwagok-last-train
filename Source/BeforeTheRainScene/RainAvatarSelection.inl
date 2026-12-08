@@ -229,7 +229,7 @@ void ARainPlayController::RunAvatarSelectionQA(bool bMale)
         {
             const auto* Styled=PartyPawns[0]->FindComponentByClass<UPoseableMeshComponent>();
             if (!Styled || !Styled->GetSkinnedAsset() ||
-                Styled->GetSkinnedAsset()->GetFName()!=FName(TEXT("SK_KimNightFit")))
+                Styled->GetSkinnedAsset()->GetFName()!=FName(TEXT("SK_KimLastTrain")))
                 return Finish(false,TEXT("the selected male look must render the derived mesh, not the original fallback"));
         }
         if (bMale && FParse::Param(FCommandLine::Get(),TEXT("RainMaleArmsQA")))

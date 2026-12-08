@@ -18,11 +18,14 @@ bool ARainActionCharacter::PrepareMaleLook()
 {
     if (MaleLook) return true;
     auto* Base=GetMesh()->GetSkeletalMeshAsset();
-    constexpr const TCHAR* StylePath=TEXT("/Game/Characters/SketchCast/KimStyle/SK_KimNightFit.SK_KimNightFit");
+    constexpr const TCHAR* StylePath=TEXT("/Game/Characters/SketchCast/KimStyle/SK_KimLastTrain.SK_KimLastTrain");
     // The source-only repository may not have the separately imported derivative.
     auto* Body=FindObject<USkeletalMesh>(nullptr,StylePath);
-    if (!Body && FPackageName::DoesPackageExist(TEXT("/Game/Characters/SketchCast/KimStyle/SK_KimNightFit")))
+    if (!Body && FPackageName::DoesPackageExist(TEXT("/Game/Characters/SketchCast/KimStyle/SK_KimLastTrain")))
         Body=LoadObject<USkeletalMesh>(nullptr,StylePath);
+    if (!Body && FPackageName::DoesPackageExist(TEXT("/Game/Characters/SketchCast/KimStyle/SK_KimNightFit")))
+        Body=LoadObject<USkeletalMesh>(nullptr,
+            TEXT("/Game/Characters/SketchCast/KimStyle/SK_KimNightFit.SK_KimNightFit"));
     if (!Body) Body=LoadObject<USkeletalMesh>(nullptr,
         TEXT("/Game/Characters/SketchCast/M01/Source_f215d38dbd1e/M01/SkeletalMeshes/M01.M01"));
     if (!Base || !Body) return false;

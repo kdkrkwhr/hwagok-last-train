@@ -15,12 +15,18 @@
 
 시작 화면의 남자 외형에는 ddd의 **Talk-japanese-man** 모델을 사용하며, 기존 플레이어 애니메이션을 적용하도록 골격 자세를 변환했습니다.
 
-## 김씨 남자 외형 변형
+## 김씨 야간 외형
 
-기존 Talk-japanese-man 모델을 바탕으로 한 게임 전용 변형입니다. 원본의 관절 이름·웨이트와 UV 구조를 유지하면서 머리와 턱선 형태, 재킷 색과 지퍼·보라색 패치, 바지와 부츠의 색, 피부 톤을 조정했습니다. 원본 NPC 모델은 덮어쓰지 않습니다. 변형에는 원본 모델에 기재된 저작자 표시와 링크를 적용합니다.
+ddd의 [Talk-japanese-man](https://sketchfab.com/3d-models/talk-japanese-man-d2b53829ea1749c9b4d0c2fceaf9fc41) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/))을 기반으로 머리 볼륨과 턱, 재킷과 바지 실루엣을 다듬고 소재를 다시 만들었습니다. 기존 스켈레톤, 스킨 가중치, UV를 유지합니다. 원본 NPC 모델과 여성 주인공은 변경하지 않습니다.
 
-로컬 원본 에셋과 준비된 `M01.glb`가 있는 경우 아래 순서로 사용자 전용 에셋을 재현할 수 있습니다. 스크립트는 프로젝트에 저장하지만 원본 및 변형 에셋 바이너리는 이 공개 저장소에 넣지 않습니다.
+준비된 로컬 M01을 사용합니다. 모델 및 Unreal 바이너리는 공개 저장소에 올리지 않습니다.
 
-1. NumPy와 Pillow가 있는 Python으로 `Scripts/make_kim_style.py <prepared-M01.glb> <project>/Saved/KimStyle/KimNightFit.glb`를 실행합니다.
-2. UnrealEditor-Cmd에서 프로젝트와 `-run=pythonscript -script=<project>/Scripts/import_kim_style.py -unattended`를 실행합니다.
-3. `-RainAvatarQA=male -RainMaleArmsQA -RainKimStyleQA`로 전용 외형 선택·대기 자세·오프닝·이동을 확인합니다. 파생 에셋이 없는 설치는 기존 외형으로 돌아갑니다.
+1. NumPy와 Pillow가 설치된 환경에서 파생 모델을 생성하고 확인합니다.
+
+   ```bash
+   python Scripts/make_kim_nightshift.py <prepared-M01.glb> <project>/Saved/KimStyle/KimLastTrain.glb
+   python Scripts/test_kim_nightshift.py <prepared-M01.glb> <project>/Saved/KimStyle/KimLastTrain.glb
+   ```
+
+2. UnrealEditor-Cmd로 프로젝트를 열고 `-run=pythonscript -script=<project>/Scripts/import_kim_nightshift.py -unattended`를 실행합니다.
+3. 게임 모드에서 `-RainAvatarQA=male -RainMaleArmsQA -RainKimStyleQA`로 캐릭터 선택, 오프닝, 이동을 확인합니다. 새 에셋이 없는 환경에서는 기존 야간 외형 또는 원본 모델을 사용합니다.
