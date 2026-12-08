@@ -520,7 +520,10 @@ void ARainDialogueGameMode::BuildDialogue()
                     SNew(SVerticalBox)
                     + SVerticalBox::Slot().AutoHeight().Padding(0,0,0,5)
                     [
-                        SNew(STextBlock).Text(LOCTEXT("ExitFourTitle","사라진 4번 출구"))
+                        SNew(STextBlock).Text_Lambda([PC] {
+                            if (const auto* Quest=ARainExitFourQuest::Find(*PC->GetWorld())) return Quest->Title();
+                            return FText::GetEmpty();
+                        })
                         .Font(FCoreStyle::GetDefaultFontStyle("Bold",19))
                         .ColorAndOpacity(FLinearColor(.58f,.92f,.80f))
                     ]

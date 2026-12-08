@@ -113,7 +113,7 @@ void ARainPlayController::RunRpgQA()
         !GetStageTravelHint().ToString().Contains(RainFriends::Name(10).ToString()) ||
         !GetStageTravelHint().ToString().Contains(RainFriends::Line(10).ToString()))
         return Finish(false, TEXT("nearby NPC must speak without switching possession"));
-    if (FParse::Param(FCommandLine::Get(),TEXT("RainExitFourQA")))
+    if (FParse::Param(FCommandLine::Get(),TEXT("RainExitFourQA")) || FParse::Param(FCommandLine::Get(),TEXT("Rain2358QA")))
     {
         auto* Quest=ARainExitFourQuest::Find(*GetWorld());
         if (!Quest || Quest->ClueCount()!=0 || Quest->IsOpen())
@@ -170,6 +170,14 @@ void ARainPlayController::RunRpgQA()
         const FVector RoomCenter=Quest->ChamberSpot(0);
         if (!GetWorld()->LineTraceSingleByChannel(Floor,RoomCenter+FVector(0,0,60),RoomCenter-FVector(0,0,70),ECC_Visibility))
             return Finish(false,TEXT("the passage requires a solid walkable floor"));
+        const bool bTestClock=FParse::Param(FCommandLine::Get(),TEXT("Rain2358QA"));
+        if (bTestClock)
+        {
+            At(Quest->LoopEntrance());
+            InteractPressed();
+            if (Quest->IsInLoop(*Member) || Quest->HasMap())
+                return Finish(false,TEXT("the clock room must be locked without the fragment"));
+        }
         At(Quest->ChamberSpot(214));
         InteractPressed();
         InteractPressed();
@@ -178,6 +186,63 @@ void ARainPlayController::RunRpgQA()
         InteractPressed();
         if (Quest->IsInside(*Member) || !Quest->IsOpen() || !Quest->HasMap() || GetPawn()!=Member)
             return Finish(false,TEXT("return to the courtyard must retain quest completion"));
+        if (bTestClock)
+        {
+            At(NearOdd);
+            InteractPressed();
+            At(Quest->LoopEntrance());
+            InteractPressed();
+            if (GetPawn()!=Member || !Quest->IsInLoop(*Member) || Quest->HasRewound() || Quest->SolvedLoops()!=0)
+                return Finish(false,TEXT("the fragment must reveal the normal 23:59 platform first"));
+            At(Quest->LoopSign(1));
+            InteractPressed();
+            if (Quest->SolvedLoops()!=0) return Finish(false,TEXT("a sign must not count before rewind"));
+            Quest->Tick(3.4f);
+            if (!Quest->HasRewound()) return Finish(false,TEXT("the platform clock must rewind automatically"));
+            At(Quest->LoopSign(0));
+            InteractPressed();
+            if (Quest->SolvedLoops()!=0 || Quest->HasRewound())
+                return Finish(false,TEXT("a wrong sign must repeat without advancing"));
+            At(Quest->LoopSign(2));
+            Quest->Tick(26.f);
+            if (Quest->HasRewound() || FVector::Dist2D(Member->GetActorLocation(),Quest->LoopSign(2))<300.f)
+                return Finish(false,TEXT("timeout must return to the start of the same platform"));
+            const int32 Answers[]={1,0,2};
+            for (int32 I=0;I<3;++I)
+            {
+                Quest->Tick(3.4f);
+                At(Quest->LoopSign(Answers[I]));
+                InteractPressed();
+                if (Quest->SolvedLoops()!=I+1 || Quest->HasMidnightTicket())
+                    return Finish(false,TEXT("three distinct changes must unlock, not auto-claim, the ticket"));
+            }
+            At(Quest->LoopExit());
+            InteractPressed();
+            if (GetPawn()!=Member || Quest->IsInLoop(*Member) || !Quest->IsInside(*Member) ||
+                !Quest->HasMidnightTicket() || !Quest->HasMap())
+                return Finish(false,TEXT("ticket claim must return with both rewards intact"));
+            if (FParse::Param(FCommandLine::Get(),TEXT("Rain2358Shot")))
+            {
+                At(Quest->LoopEntrance());
+                InteractPressed();
+                At(Quest->LoopSign(1)-FVector(258,0,0));
+                SetControlRotation(FRotator(1,0,0));
+                GetWorldTimerManager().ClearTimer(DoorCutTimer);
+                GetWorldTimerManager().ClearTimer(DoorRevealTimer);
+                TravelDestination.Reset();
+                SetViewTarget(Member);
+                FTimerHandle Snap;
+                GetWorldTimerManager().SetTimer(Snap,FTimerDelegate::CreateWeakLambda(this,[this,Finish]
+                {
+                    FScreenshotRequest::RequestScreenshot(TEXT("Hwagok-2358-Platform"),true,false,false,FIntRect(),true);
+                    FTimerHandle Done;
+                    GetWorldTimerManager().SetTimer(Done,FTimerDelegate::CreateWeakLambda(this,[Finish]
+                    { Finish(true,TEXT("23:58 loop: connects fragment, repeats wrong and timeout, unlocks midnight ticket")); }),.8f,false);
+                }),1.5f,false);
+                return;
+            }
+            return Finish(true,TEXT("23:58 loop: connects fragment, repeats wrong and timeout, unlocks midnight ticket"));
+        }
         if (FParse::Param(FCommandLine::Get(),TEXT("RainExitFourShot")))
         {
             At(NearOdd);

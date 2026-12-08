@@ -164,15 +164,20 @@ bool ARainExitFourQuest::Build()
     Number->SetWorldSize(47.f);
     Number->SetTextRenderColor(ClueGold);
     Number->RegisterComponent();
+    BuildClockLoop();
     return true;
 }
 
 void ARainExitFourQuest::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
-    Slide=FMath::Min(1.f,Slide+DeltaSeconds*2.3f);
-    SlidingPanel->SetRelativeLocation(FVector(-80+FMath::SmoothStep(0.f,1.f,Slide)*130,-456,0));
-    if (Slide>=1.f) SetActorTickEnabled(false);
+    if (bOpen && Slide<1.f)
+    {
+        Slide=FMath::Min(1.f,Slide+DeltaSeconds*2.3f);
+        SlidingPanel->SetRelativeLocation(FVector(-80+FMath::SmoothStep(0.f,1.f,Slide)*130,-456,0));
+    }
+    TickClockLoop(DeltaSeconds);
+    if (Slide>=1.f && !bLoopRunning) SetActorTickEnabled(false);
 }
 
 int32 ARainExitFourQuest::ClueCount() const
@@ -188,7 +193,7 @@ void ARainExitFourQuest::HeardFriend(int32 Index)
 }
 FText ARainExitFourQuest::Objective() const
 {
-    if (bHasMap) return LOCTEXT("Complete","완료 · 노선도 조각을 찾았다");
+    if (bHasMap) return ClockObjective();
     if (bOpen) return LOCTEXT("FindMap","열린 통로에 들어가 노선도 조각을 찾자");
     if (Clues==AllClues) return LOCTEXT("FindOdd","벽의 표시 끝, 작은 창이 하나 더 있는 창틀을 조사하자");
     const int32 Next=!(Clues&1) ? 7 : !(Clues&2) ? 12 : 14;
@@ -196,8 +201,14 @@ FText ARainExitFourQuest::Objective() const
         FText::AsNumber(ClueCount()),RainFriends::Name(Next));
 }
 
+FText ARainExitFourQuest::Title() const
+{
+    return bHasMap ? LOCTEXT("ClockTitle","23:58의 반복") : LOCTEXT("ExitTitle","사라진 4번 출구");
+}
+
 FText ARainExitFourQuest::Hint(const APawn& Pawn) const
 {
+    if (const FText Clock=ClockHint(Pawn); !Clock.IsEmpty()) return Clock;
     const bool bExit=Near(Pawn,ChamberSpot(-294),95.f);
     const bool bMap=Near(Pawn,ChamberSpot(266),100.f);
     const bool bWindow=Near(Pawn,WindowSpot(),88.f);
@@ -239,6 +250,7 @@ void ARainExitFourQuest::Move(APawn& Pawn,const FVector& Destination,float Yaw)
 
 bool ARainExitFourQuest::Interact(APawn& Pawn)
 {
+    if (InteractClock(Pawn)) return true;
     if (Near(Pawn,ChamberSpot(-294),95.f))
     {
         Move(Pawn,WindowSpot()+FVector(0,145,0),90.f);
@@ -275,3 +287,5 @@ bool ARainExitFourQuest::Interact(APawn& Pawn)
     return true;
 }
 #undef LOCTEXT_NAMESPACE
+
+#include "RainClockLoop.inl"

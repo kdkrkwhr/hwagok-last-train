@@ -6,6 +6,7 @@
 class APawn;
 class UStaticMesh;
 class UStaticMeshComponent;
+class UTextRenderComponent;
 class UMaterialInterface;
 class USceneComponent;
 
@@ -21,6 +22,7 @@ public:
     void HeardFriend(int32 Index);
     int32 ClueCount() const;
     FText Objective() const;
+    FText Title() const;
     FText Hint(const APawn& Pawn) const;
     bool Interact(APawn& Pawn);
     bool IsOpen() const {return bOpen;}
@@ -28,11 +30,35 @@ public:
     bool IsInside(const APawn& Pawn) const;
     FVector WindowSpot(bool bFalseWindow=false) const;
     FVector ChamberSpot(float X) const;
+    FVector LoopEntrance() const;
+    FVector LoopSign(int32 Index) const;
+    FVector LoopExit() const;
+    FVector LoopReturn() const;
+    bool IsInLoop(const APawn& Pawn) const;
+    bool HasRewound() const;
+    int32 SolvedLoops() const { return LoopRound; }
+    bool HasMidnightTicket() const { return bLoopReward; }
 
 private:
     UPROPERTY() TObjectPtr<UStaticMesh> Cube;
     UPROPERTY() TObjectPtr<UMaterialInterface> Material;
     UPROPERTY() TObjectPtr<USceneComponent> SlidingPanel;
+    UPROPERTY() TObjectPtr<UTextRenderComponent> LoopClock;
+    UPROPERTY() TArray<TObjectPtr<UTextRenderComponent>> LoopArrows;
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> LoopGate;
+    TWeakObjectPtr<APawn> LoopVisitor;
+    bool bLoopRunning=false;
+    bool bLoopReward=false;
+    float LoopElapsed=0.f;
+    int32 LoopRound=0;
+    FVector LoopAt(float X,float Y) const;
+    void BuildClockLoop();
+    void RewindLoop(APawn&,FText Message);
+    void TickClockLoop(float DeltaSeconds);
+    void SetClockVisual();
+    FText ClockObjective() const;
+    FText ClockHint(const APawn&) const;
+    bool InteractClock(APawn&);
     uint8 Clues=0;
     bool bOpen=false;
     bool bHasMap=false;
