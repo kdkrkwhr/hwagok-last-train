@@ -1,4 +1,4 @@
-﻿#include "RainStationEncounter.h"
+#include "RainStationEncounter.h"
 
 #include "Animation/AnimSequence.h"
 #include "Components/CapsuleComponent.h"
@@ -208,7 +208,10 @@ float ARainStationEncounter::ApplyPlayerHit(ARainActionCharacter* Attacker, floa
             const FVector Recoil = (GetActorLocation() - Attacker->GetActorLocation()).GetSafeNormal2D();
             HitOffset = GetActorTransform().InverseTransformVectorNoScale(Recoil) * 13.;
             HitOffset.Z = Point.Z >= Hurtbox->GetComponentLocation().Z ? -4. : 3.;
-            PlaySequence(HitClip ? HitClip : IdleClip, false, true);
+            // Single-node playback requires a complete pose. Retain the existing visible
+            // recoil for additive-only hit clips instead of feeding an unsupported pose to a packaged build.
+            if (HitClip && !HitClip->IsValidAdditive()) PlaySequence(HitClip,false,true);
+            else if (IdleClip && !IdleClip->IsValidAdditive()) PlaySequence(IdleClip,true);
         }
     }
     return Lost;

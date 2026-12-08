@@ -22,6 +22,7 @@
 #include "Misc/PackageName.h"
 #include "Framework/Application/SlateApplication.h"
 #include "RainMetroEntrance.inl"
+#include "RainFriendMotion.inl"
 
 void ARainWorldGameState::SetPlayMode(EGamePlayMode NewMode)
 {
@@ -132,6 +133,7 @@ void ARainPlayController::ConnectHub(ARainDialogueGameMode* Mode, AActor* Camera
     {
         if (DungeonEntrance) DressMetroEntrance(*DungeonEntrance.Get());
         RainFriends::Spawn(*GetWorld(),*CourtyardStart);
+        BindFriendMotion();
         if (!ARainExitFourQuest::Find(*GetWorld()))
         {
             FActorSpawnParameters QuestParams;

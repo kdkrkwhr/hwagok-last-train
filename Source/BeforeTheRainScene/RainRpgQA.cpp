@@ -6,6 +6,7 @@
 #include "RainParty.h"
 #include "RainFriends.h"
 #include "RainExitFourQuest.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "RainRpgCameraArm.h"
 #include "Camera/PlayerCameraManager.h"
@@ -124,6 +125,61 @@ void ARainPlayController::RunRpgQA()
         !GetStageTravelHint().ToString().Contains(RainFriends::Name(10).ToString()) ||
         !GetStageTravelHint().ToString().Contains(RainFriends::Line(10).ToString()))
         return Finish(false, TEXT("nearby NPC must speak without switching possession"));
+    if (FParse::Param(FCommandLine::Get(),TEXT("RainNpcMotionQA")))
+    {
+        // A baked scan cannot bend, but it can turn to acknowledge a player as they approach.
+        AActor* Speaker=RainFriends::Find(*GetWorld(),7);
+        TArray<AActor*> Attached;
+        if (Speaker) Speaker->GetAttachedActors(Attached);
+        if (Attached.Num()!=1 || !Attached[0]->ActorHasTag(TEXT("RainStaticStance")))
+            return Finish(false,TEXT("the static character must retain its own look"));
+        auto* Visual=Attached[0];
+        const FRotator Neutral=Visual->GetActorRotation();
+        const FVector Side=Speaker->GetActorForwardVector().RotateAngleAxis(42.f,FVector::UpVector);
+        Member->SetActorLocation(Speaker->GetActorLocation()+Side*76+FVector(0,0,92),false,nullptr,ETeleportType::ResetPhysics);
+        GetWorldTimerManager().ClearTimer(DoorCutTimer);
+        GetWorldTimerManager().ClearTimer(DoorRevealTimer);
+        TravelDestination.Reset();
+        SetViewTarget(Member);
+        if (PlayerCameraManager)
+        {
+            PlayerCameraManager->SetManualCameraFade(0.f,FLinearColor::Black,false);
+            PlayerCameraManager->StopCameraFade();
+            PlayerCameraManager->SetGameCameraCutThisFrame();
+        }
+        SetControlRotation(FRotator(-6.f,(-Side).Rotation().Yaw,0.f));
+        InteractPressed();
+        if (ActiveFriend!=7) return Finish(false,TEXT("motion test must talk to the intended character"));
+        const auto* Rigged=RainFriends::Find(*GetWorld(),3);
+        TArray<AActor*> RiggedVisuals;
+        if (Rigged) Rigged->GetAttachedActors(RiggedVisuals);
+        auto* Mesh=RiggedVisuals.Num()==1 ? RiggedVisuals[0]->FindComponentByClass<USkeletalMeshComponent>() : nullptr;
+        if (!Mesh) return Finish(false,TEXT("missing an animated NPC for idle test"));
+        const float T=Mesh->GetPosition();
+        FTimerHandle Face;
+        GetWorldTimerManager().SetTimer(Face,FTimerDelegate::CreateWeakLambda(this,[this,Visual,Neutral,Mesh,T,Member,Finish]
+        {
+            if (FMath::Abs(FMath::FindDeltaAngleDegrees(Neutral.Yaw,Visual->GetActorRotation().Yaw))<18.)
+                return Finish(false,TEXT("the talking NPC must ease its facing toward the player"));
+            if (FMath::IsNearlyEqual(T,Mesh->GetPosition(),.003f))
+                return Finish(false,TEXT("a rigged NPC must not freeze on a single frame in the courtyard"));
+            if (FParse::Param(FCommandLine::Get(),TEXT("RainNpcMotionShot")))
+                FScreenshotRequest::RequestScreenshot(TEXT("Hwagok-NPC-Turn"),true,false,false,FIntRect(),true);
+            FTimerHandle Leave;
+            GetWorldTimerManager().SetTimer(Leave,FTimerDelegate::CreateWeakLambda(this,[this,Member,Visual,Neutral,Finish]
+            {
+                Member->SetActorLocation(CourtyardStart->GetActorLocation(),false,nullptr,ETeleportType::ResetPhysics);
+                FTimerHandle Relax;
+                GetWorldTimerManager().SetTimer(Relax,FTimerDelegate::CreateWeakLambda(this,[Visual,Neutral,Finish]
+                {
+                    if (!Neutral.Equals(Visual->GetActorRotation(),2.f))
+                        return Finish(false,TEXT("an NPC should return to its starting stance after the player leaves"));
+                    Finish(true,TEXT("NPC turns, retains its look, resumes original stance, and rigged idle continues"));
+                }),1.04f,false);
+            }),.45f,false);
+        }),.64f,false);
+        return;
+    }
     if (FParse::Param(FCommandLine::Get(),TEXT("RainExitFourQA")) || (FParse::Param(FCommandLine::Get(),TEXT("Rain2358QA")) || FParse::Param(FCommandLine::Get(),TEXT("RainSearchQA"))))
     {
         auto* Quest=ARainExitFourQuest::Find(*GetWorld());

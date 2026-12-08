@@ -17,6 +17,7 @@ class UPartyManagerComponent;
 class ULevelStreamingDynamic;
 class ARainStagePortal;
 class UStaticMeshComponent;
+class USkeletalMeshComponent;
 
 enum class ERainStage : uint8 { Cafe, Courtyard, Dungeon, Workshop };
 
@@ -109,6 +110,7 @@ public:
 
 protected:
     void SetupInputComponent() override;
+    void PlayerTick(float DeltaSeconds) override;
     void EndPlay(const EEndPlayReason::Type Reason) override;
 
 private:
@@ -133,6 +135,15 @@ private:
     UPROPERTY(Transient) TObjectPtr<ULevelStreamingDynamic> PendingStream;
     TWeakObjectPtr<AActor> WorkshopBookArea;
     ERainStage ActiveStage = ERainStage::Cafe;
+    struct FCourtyardPose
+    {
+        TWeakObjectPtr<AActor> Anchor, Look;
+        TWeakObjectPtr<USkeletalMeshComponent> Idle;
+        FRotator Neutral=FRotator::ZeroRotator;
+        float Turn=0.f, Center=0.f, Duration=0.f, NextSample=0.f;
+    };
+    TArray<FCourtyardPose> CourtyardPoses;
+    void BindFriendMotion();
     int32 ActiveFriend = INDEX_NONE;
     float FriendLineUntil = 0.f;
     bool bWorkshopAvailable = false;

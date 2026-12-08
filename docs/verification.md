@@ -1,5 +1,7 @@
 # 실행 및 검증
 
+[1챕터 배포 전 체크](release-checklist.md)
+
 - 프로젝트: Unreal Engine 5.8, Windows, C++.
 - 오프닝 테스트: NPC 15명과 김씨가 기다리는 전용 승강장, 도착한 열차 문 열림, 23:58 표시, 마당으로 제어 이전 및 이동 확인. 건너뛰기 입력도 별도로 검증했습니다.
 - 독립 플레이 시작 테스트: 마당 시작, 주인공 김씨 한 명, 사람형 모델과 역할별 소품을 갖춘 NPC 15명, NPC 머리 위 이름표, 여성 NPC 5명의 일상복과 지정된 NPC의 실루엣 차이, 가까운 NPC 대화, 책방 대화 후 이동·시점 복구, 카메라 복원.
@@ -24,6 +26,11 @@ UnrealEditor.exe BeforeTheRainScene.uproject /Game/RainBookshopDialogue -game -R
 
 - `-RainRpgQA -RainProportionQA -RainFeatureCapture -RainPublicPreview`: NPC 15명의 조정된 비율, 체격별 차이, 대화 및 화면 렌더링을 확인합니다.
 - `-RainAvatarQA=male`와 `-RainAvatarQA=female`: 선택 화면에서 두 외형을 전환한 뒤 동일한 외형으로 오프닝과 마당 이동이 이어지는지 확인합니다.
+
+## 캐릭터 동작 확인
+
+- `-RainRpgQA -RainNpcMotionQA -RainPublicPreview`: 마당 NPC가 대화 상대 쪽으로 돌아보고, 상대가 멀어지면 원래 각도로 돌아오는지 확인합니다. 기존 애니메이션이 있는 NPC는 대기 중에도 멈춰 있지 않은지 별도로 점검합니다. 관절이 없는 모델은 방향만 조정합니다.
+- `-RainAvatarQA=male -RainMaleArmsQA -RainPublicPreview`: 남자 외형의 대기 손 위치와 외형 전환, 오프닝, 마당 이동 및 다리 동작을 확인합니다.
 
 ## 제외한 자료
 

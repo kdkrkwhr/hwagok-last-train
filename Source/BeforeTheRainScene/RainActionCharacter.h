@@ -120,6 +120,9 @@ private:
     UPROPERTY(Transient) TObjectPtr<UPoseableMeshComponent> MaleLook;
     TArray<FTransform> SourceRest, MaleRest;
     TArray<int32> MaleSourceBone;
+    TArray<FQuat> MaleRestArms;
+    TBitArray<> MaleIdleMask;
+    float MaleIdleBlend=1.f;
     FDelegateHandle PoseDelegate;
     EVisibilityBasedAnimTickOption SavedLookTick=EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
     bool bMaleAvatar=false;

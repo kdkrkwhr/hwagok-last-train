@@ -6,6 +6,7 @@
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/SkeletalMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
@@ -206,6 +207,31 @@ void ARainPlayController::RunAvatarSelectionQA(bool bMale)
     GetWorldTimerManager().SetTimer(MenuFrame,FTimerDelegate::CreateWeakLambda(this,[this,Finish,bMale]
     {
         if (!AvatarSelection) return Finish(false,TEXT("must not auto-start"));
+        if (bMale && FParse::Param(FCommandLine::Get(),TEXT("RainMaleArmsQA")))
+        {
+            auto* Pose=PartyPawns[0]->FindComponentByClass<UPoseableMeshComponent>();
+            const auto* Asset=Pose ? Cast<USkeletalMesh>(Pose->GetSkinnedAsset()) : nullptr;
+            if (!Asset) return Finish(false,TEXT("male preview pose mesh is required"));
+            const auto& Rig=Asset->GetRefSkeleton();
+            const auto Find=[&](const TCHAR* Prefix)
+            {
+                for (int32 I=0; I<Rig.GetNum(); ++I)
+                {
+                    const FName B=Rig.GetBoneName(I);
+                    if (B.ToString().StartsWith(Prefix)) return Pose->GetBoneLocationByName(B,EBoneSpaces::ComponentSpace);
+                }
+                return FVector::ZeroVector;
+            };
+            const FVector L=Find(TEXT("mixamorig_LeftHand_")), R=Find(TEXT("mixamorig_RightHand_"));
+            const FVector SL=Find(TEXT("mixamorig_LeftArm_")), SR=Find(TEXT("mixamorig_RightArm_"));
+            const FVector S=SR-SL;
+            // The model's local +Y faces forward (its mesh component is mounted at yaw -90).
+            const double Lead=FVector::DotProduct((L+R-SL-SR)*.5,FVector::RightVector);
+            const double Span=FVector::DotProduct(R-L,S.GetSafeNormal());
+            UE_LOG(LogTemp,Display,TEXT("RAIN_AVATAR_IDLE_ARMS shoulder=%.2f wrist=%.2f forward=%.2f"),S.Size(),Span,Lead);
+            if (S.IsNearlyZero() || Span<S.Size()*.78 || Lead>S.Size()*.40)
+                return Finish(false,TEXT("resting male wrists should hang to the sides instead of being held forward or toward the center"));
+        }
         FScreenshotRequest::RequestScreenshot(bMale?TEXT("Hwagok-Avatar-Male"):TEXT("Hwagok-Avatar-Female"),true,false,false,FIntRect(),true);
         FTimerHandle Confirm;
         GetWorldTimerManager().SetTimer(Confirm,FTimerDelegate::CreateWeakLambda(this,[this,Finish,bMale]

@@ -1,5 +1,7 @@
 
 #include "Components/PoseableMeshComponent.h"
+#include "Animation/AnimSequence.h"
+#include "Animation/Skeleton.h"
 
 namespace
 {
@@ -57,6 +59,37 @@ bool ARainActionCharacter::PrepareMaleLook()
         }
     }
 
+    // The model already ships with a relaxed animation on its own skeleton.
+    // Only upper-arm chains borrow this pose; the game still owns locomotion and combat.
+    auto* Idle=LoadObject<UAnimSequence>(nullptr,
+        TEXT("/Game/Characters/SketchCast/M01/Source_f215d38dbd1e/M01/SkeletalMeshes/M01_Anim.M01_Anim"));
+    MaleRestArms.Reset();
+    MaleIdleMask.Reset();
+    if (Idle && Idle->GetSkeleton()==Body->GetSkeleton() && Idle->GetPlayLength()>.01f)
+    {
+        const auto& IdleRig=Idle->GetSkeleton()->GetReferenceSkeleton();
+        const FAnimExtractContext Sample(double(Idle->GetPlayLength())*.32);
+        MaleRestArms.Init(FQuat::Identity,Target.GetNum());
+        MaleIdleMask.Init(false,Target.GetNum());
+        for (int32 I=0; I<Target.GetNum(); ++I)
+        {
+            const FString Name=Target.GetBoneName(I).ToString();
+            for (const TCHAR* Side : {TEXT("Left"),TEXT("Right")})
+            {
+                const FString Limb=Prefix+Side;
+                if (!Name.StartsWith(Limb+TEXT("Shoulder_")) && !Name.StartsWith(Limb+TEXT("Arm_")) &&
+                    !Name.StartsWith(Limb+TEXT("ForeArm_")) && !Name.StartsWith(Limb+TEXT("Hand"))) continue;
+                const int32 Bone=IdleRig.FindBoneIndex(Target.GetBoneName(I));
+                if (Bone==INDEX_NONE) continue;
+                FTransform Native=Target.GetRefBonePose()[I];
+                Idle->GetBoneTransform(Native,FSkeletonPoseBoneIndex(Bone),Sample,false);
+                MaleIdleMask[I]=true;
+                MaleRestArms[I]=Native.GetRotation().GetNormalized();
+                break;
+            }
+        }
+    }
+
     const FBoxSphereBounds Bounds=Body->GetBounds();
     const float Scale=174.f/FMath::Max(1.f,2.f*Bounds.BoxExtent.Z);
     MaleLook=NewObject<UPoseableMeshComponent>(this,TEXT("KimMaleAvatar"));
@@ -107,6 +140,13 @@ void ARainActionCharacter::RefreshMalePose()
     const auto& Target=MaleLook->GetSkinnedAsset()->GetRefSkeleton();
     if (Local.Num()!=MaleRest.Num() || Source.Num()!=SourceRest.Num()) return;
     const auto& TargetRef=Target.GetRefBonePose();
+    const auto* Movement=GetCharacterMovement();
+    const double Now=GetWorld()->GetTimeSeconds();
+    const bool bAction=MoveDuration>0.f || Now-DodgeStarted<DodgeSeconds ||
+        (Movement && Movement->IsFalling());
+    const float Desired=bAction ? 0.f : 1.f-FMath::SmoothStep(6.f,100.f,float(GetVelocity().Size2D()));
+    MaleIdleBlend=bAction ? 0.f : FMath::FInterpTo(MaleIdleBlend,Desired,
+        FMath::Min(GetWorld()->GetDeltaSeconds(),.05f),12.f);
     const FQuat SourceToMale=MaleLook->GetRelativeRotation().Quaternion().Inverse()*GetMesh()->GetRelativeRotation().Quaternion();
     TArray<FTransform,TInlineAllocator<80>> Component;
     Component.SetNumUninitialized(Local.Num());
@@ -119,6 +159,8 @@ void ARainActionCharacter::RefreshMalePose()
             const FQuat Delta=Source[Driver].GetRotation()*SourceRest[Driver].GetRotation().Inverse();
             const FQuat Aim=SourceToMale*Delta*SourceToMale.Inverse()*MaleRest[I].GetRotation();
             Local[I].SetRotation((Parent==INDEX_NONE ? Aim : Component[Parent].GetRotation().Inverse()*Aim).GetNormalized());
+            if (MaleIdleMask.IsValidIndex(I) && MaleIdleMask[I] && MaleIdleBlend>KINDA_SMALL_NUMBER)
+                Local[I].SetRotation(FQuat::Slerp(Local[I].GetRotation(),MaleRestArms[I],MaleIdleBlend).GetNormalized());
             // Keep the target rig bone lengths and root height; capsule movement owns translation.
         }
         Component[I]=Parent==INDEX_NONE ? Local[I] : Local[I]*Component[Parent];
