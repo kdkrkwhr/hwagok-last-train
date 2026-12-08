@@ -77,7 +77,12 @@ FText ARainPlayController::GetStageTravelHint() const
     if (bRpgFlow && IsInCourtyard() && GetPawn())
     {
         if (ActiveFriend!=INDEX_NONE && GetWorld()->GetTimeSeconds()<FriendLineUntil && RainFriends::Nearby(*GetPawn())==ActiveFriend)
-            return FText::Format(LOCTEXT("FriendSpeechRole", "{0}  ·  {1}\n{2}"), RainFriends::Name(ActiveFriend), RainFriends::Role(ActiveFriend), RainFriends::Line(ActiveFriend));
+        {
+            const auto* Quest=ARainExitFourQuest::Find(*GetWorld());
+            const FText QuestLine=Quest ? Quest->SearchFriendLine(ActiveFriend) : FText::GetEmpty();
+            return FText::Format(LOCTEXT("FriendSpeechRole", "{0}  ·  {1}\n{2}"), RainFriends::Name(ActiveFriend),
+                RainFriends::Role(ActiveFriend), QuestLine.IsEmpty() ? RainFriends::Line(ActiveFriend) : QuestLine);
+        }
         if (const int32 Index=RainFriends::Nearby(*GetPawn()); Index!=INDEX_NONE)
             return FText::Format(LOCTEXT("TalkToFriend", "F  ·  {0}에게 말 걸기"), RainFriends::Name(Index));
     }

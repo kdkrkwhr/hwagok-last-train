@@ -113,7 +113,7 @@ void ARainPlayController::RunRpgQA()
         !GetStageTravelHint().ToString().Contains(RainFriends::Name(10).ToString()) ||
         !GetStageTravelHint().ToString().Contains(RainFriends::Line(10).ToString()))
         return Finish(false, TEXT("nearby NPC must speak without switching possession"));
-    if (FParse::Param(FCommandLine::Get(),TEXT("RainExitFourQA")) || FParse::Param(FCommandLine::Get(),TEXT("Rain2358QA")))
+    if (FParse::Param(FCommandLine::Get(),TEXT("RainExitFourQA")) || (FParse::Param(FCommandLine::Get(),TEXT("Rain2358QA")) || FParse::Param(FCommandLine::Get(),TEXT("RainSearchQA"))))
     {
         auto* Quest=ARainExitFourQuest::Find(*GetWorld());
         if (!Quest || Quest->ClueCount()!=0 || Quest->IsOpen())
@@ -125,6 +125,13 @@ void ARainPlayController::RunRpgQA()
             Member->SetActorLocation(Floor+FVector(0,0,Member->GetSimpleCollisionHalfHeight()+4.),
                 false,nullptr,ETeleportType::ResetPhysics);
         };
+        if (FParse::Param(FCommandLine::Get(),TEXT("RainSearchQA")) && Quest->ActorHasTag(TEXT("RainSearchInstalled")))
+        {
+            At(Quest->SearchEntrance());
+            InteractPressed();
+            if (Quest->IsInSearch(*Member) || !GetStageTravelHint().ToString().Contains(TEXT("자정행 승차권")))
+                return Finish(false,TEXT("lost property room must stay locked until ticket is earned"));
+        }
         const FVector NearOdd=Quest->WindowSpot()+FVector(0,56,0);
         At(NearOdd);
         InteractPressed();
@@ -170,7 +177,7 @@ void ARainPlayController::RunRpgQA()
         const FVector RoomCenter=Quest->ChamberSpot(0);
         if (!GetWorld()->LineTraceSingleByChannel(Floor,RoomCenter+FVector(0,0,60),RoomCenter-FVector(0,0,70),ECC_Visibility))
             return Finish(false,TEXT("the passage requires a solid walkable floor"));
-        const bool bTestClock=FParse::Param(FCommandLine::Get(),TEXT("Rain2358QA"));
+        const bool bTestClock=(FParse::Param(FCommandLine::Get(),TEXT("Rain2358QA")) || FParse::Param(FCommandLine::Get(),TEXT("RainSearchQA")));
         if (bTestClock)
         {
             At(Quest->LoopEntrance());
@@ -239,6 +246,77 @@ void ARainPlayController::RunRpgQA()
             if (GetPawn()!=Member || Quest->IsInLoop(*Member) || !Quest->IsInside(*Member) ||
                 !Quest->HasMidnightTicket() || !Quest->HasMap())
                 return Finish(false,TEXT("ticket claim must return with both rewards intact"));
+            if (FParse::Param(FCommandLine::Get(),TEXT("RainSearchQA")))
+            {
+                if (!Quest->ActorHasTag(TEXT("RainSearchInstalled")))
+                    return Finish(false,TEXT("midnight ticket must unlock the lost property puzzle"));
+                At(Quest->SearchEntrance());
+                InteractPressed();
+                if (!Quest->IsInSearch(*Member)) return Finish(false,TEXT("ticket must open the search office"));
+                At(Quest->SearchSpot(3));
+                InteractPressed();
+                if (Quest->HasRunLog() || !GetStageTravelHint().ToString().Contains(TEXT("봉인")))
+                    return Finish(false,TEXT("cannot guess a locker before inspecting the records"));
+                At(Quest->SearchSpot(0)); InteractPressed(); InteractPressed();
+                if (Quest->SearchClueCount()!=1) return Finish(false,TEXT("repeated reading must not count twice"));
+                At(Quest->SearchSpot(5)); InteractPressed();
+                At(Quest->SearchEntrance()); InteractPressed();
+                if (!Quest->IsInSearch(*Member) || Quest->SearchClueCount()!=1)
+                    return Finish(false,TEXT("leaving must preserve read records"));
+                At(Quest->SearchSpot(1)); InteractPressed();
+                At(Quest->SearchSpot(2)); InteractPressed();
+                if (Quest->HasRunLog() || Quest->SearchClueCount()!=2 ||
+                    !GetStageTravelHint().ToString().Contains(TEXT("일치하지")))
+                    return Finish(false,TEXT("one matching attribute is not enough; retry keeps evidence"));
+                At(Quest->SearchSpot(4)); InteractPressed();
+                if (Quest->HasRunLog()) return Finish(false,TEXT("the third locker matches only the seal"));
+                At(Quest->SearchSpot(3)); InteractPressed(); InteractPressed();
+                if (!Quest->HasRunLog() || Quest->IsSearchDone())
+                    return Finish(false,TEXT("correct locker retrieves an item, not automatic delivery"));
+                At(Quest->SearchSpot(5)); InteractPressed();
+                if (!Quest->IsInside(*Member)) return Finish(false,TEXT("return to passage with recovered item"));
+                At(Quest->ChamberSpot(-294)); InteractPressed();
+                const auto DeliverTo=[&](int32 Index)
+                {
+                    const auto* NPC=RainFriends::Find(*GetWorld(),Index);
+                    if (!NPC) return false;
+                    const FVector Face=NPC->GetActorForwardVector().GetSafeNormal2D();
+                    const FVector Side=FVector::CrossProduct(FVector::UpVector,Face);
+                    for (float Range : {98.f,75.f,54.f,32.f})
+                    for (float Offset : {28.f,-28.f,52.f,-52.f,0.f})
+                    {
+                        At(NPC->GetActorLocation()+Face*Range+Side*Offset);
+                        if (NearbyPortal() || RainFriends::Nearby(*Member)!=Index || !Quest->Hint(*Member).IsEmpty()) continue;
+                        InteractPressed();
+                        return ActiveFriend==Index;
+                    }
+                    return false;
+                };
+                if (!DeliverTo(7) || Quest->IsSearchDone() || !DeliverTo(8) || !Quest->IsSearchDone() ||
+                    !GetStageTravelHint().ToString().Contains(TEXT("회송")))
+                    return Finish(false,TEXT("only the observer NPC accepts the notebook and reveals the next lead"));
+                if (FParse::Param(FCommandLine::Get(),TEXT("RainSearchShot")))
+                {
+                    At(NearOdd); InteractPressed();
+                    At(Quest->SearchEntrance()); InteractPressed();
+                    if (!Quest->IsInSearch(*Member)) return Finish(false,TEXT("completed office should remain accessible"));
+                    GetWorldTimerManager().ClearTimer(DoorCutTimer);
+                    GetWorldTimerManager().ClearTimer(DoorRevealTimer);
+                    TravelDestination.Reset();
+                    SetViewTarget(Member);
+                    SetControlRotation(FRotator(-3,0,0));
+                    FTimerHandle Snap;
+                    GetWorldTimerManager().SetTimer(Snap,FTimerDelegate::CreateWeakLambda(this,[this,Finish]
+                    {
+                        FScreenshotRequest::RequestScreenshot(TEXT("Hwagok-Lost-Property"),true,false,false,FIntRect(),true);
+                        FTimerHandle Done;
+                        GetWorldTimerManager().SetTimer(Done,FTimerDelegate::CreateWeakLambda(this,[Finish]
+                        { Finish(true,TEXT("lost property: evidence, two decoys, retry, reentry, NPC delivery and live screenshot")); }),.8f,false);
+                    }),1.6f,false);
+                    return;
+                }
+                return Finish(true,TEXT("lost property: evidence, two decoys, retry, reentry, NPC delivery without fighting"));
+            }
             if (FParse::Param(FCommandLine::Get(),TEXT("Rain2358Shot")))
             {
                 At(Quest->LoopEntrance());

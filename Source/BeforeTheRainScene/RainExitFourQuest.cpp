@@ -1,4 +1,5 @@
 #include "RainExitFourQuest.h"
+#include "RainEncounterJournal.h"
 #include "RainActionCharacter.h"
 #include "RainFriends.h"
 #include "RainRpgCameraArm.h"
@@ -18,6 +19,7 @@
 namespace
 {
 constexpr uint8 AllClues=7;
+constexpr int32 NotebookOwner=8;
 const FVector Chamber(3600,2200,0);
 const FColor Timber(57,39,33), Trim(120,88,56), Stone(85,92,99), Deep(27,39,50);
 const FColor PlainGlass(51,93,101), OddGlass(123,161,148), ClueGold(213,179,106);
@@ -165,6 +167,7 @@ bool ARainExitFourQuest::Build()
     Number->SetTextRenderColor(ClueGold);
     Number->RegisterComponent();
     BuildClockLoop();
+    BuildLastTrainSearch();
     return true;
 }
 
@@ -187,12 +190,18 @@ int32 ARainExitFourQuest::ClueCount() const
 
 void ARainExitFourQuest::HeardFriend(int32 Index)
 {
+    if (bLoopReward && Index==NotebookOwner)
+    {
+        if (bHasRunLog) bSearchReturned=true;
+        else if (GetWorld()->GetSubsystem<URainEncounterJournal>()->GuardsCleared()) bReadSearchSeal=true;
+    }
     const uint8 Clue=Index==7 ? 1 : Index==12 ? 2 : Index==14 ? 4 : 0;
     if (!(Clue && !(Clues&Clue))) return;
     Clues|=Clue;
 }
 FText ARainExitFourQuest::Objective() const
 {
+    if (bLoopReward) return SearchObjective();
     if (bHasMap) return ClockObjective();
     if (bOpen) return LOCTEXT("FindMap","열린 통로에 들어가 노선도 조각을 찾자");
     if (Clues==AllClues) return LOCTEXT("FindOdd","벽의 표시 끝, 작은 창이 하나 더 있는 창틀을 조사하자");
@@ -203,11 +212,13 @@ FText ARainExitFourQuest::Objective() const
 
 FText ARainExitFourQuest::Title() const
 {
+    if (bLoopReward) return LOCTEXT("SearchTitle","막차 수색");
     return bHasMap ? LOCTEXT("ClockTitle","23:58의 반복") : LOCTEXT("ExitTitle","사라진 4번 출구");
 }
 
 FText ARainExitFourQuest::Hint(const APawn& Pawn) const
 {
+    if (const FText Search=SearchHint(Pawn); !Search.IsEmpty()) return Search;
     if (const FText Clock=ClockHint(Pawn); !Clock.IsEmpty()) return Clock;
     const bool bExit=Near(Pawn,ChamberSpot(-294),95.f);
     const bool bMap=Near(Pawn,ChamberSpot(266),100.f);
@@ -238,7 +249,7 @@ void ARainExitFourQuest::Move(APawn& Pawn,const FVector& Destination,float Yaw)
     {
         Member->GetCharacterMovement()->StopMovementImmediately();
         Member->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
-        Member->SetWorkshopCamera(IsInLoop(Pawn));
+        Member->SetWorkshopCamera(IsInLoop(Pawn) || IsInSearch(Pawn));
         if (auto* Arm=Cast<URainRpgCameraArm>(Member->CameraBoom.Get())) Arm->ResetRecovery();
     }
     if (auto* PC=Cast<APlayerController>(Pawn.GetController()))
@@ -256,7 +267,7 @@ void ARainExitFourQuest::Move(APawn& Pawn,const FVector& Destination,float Yaw)
 
 bool ARainExitFourQuest::Interact(APawn& Pawn)
 {
-    if (InteractClock(Pawn)) return true;
+    if (InteractSearch(Pawn) || InteractClock(Pawn)) return true;
     if (Near(Pawn,ChamberSpot(-294),95.f))
     {
         Move(Pawn,WindowSpot()+FVector(0,145,0),90.f);
@@ -295,3 +306,4 @@ bool ARainExitFourQuest::Interact(APawn& Pawn)
 #undef LOCTEXT_NAMESPACE
 
 #include "RainClockLoop.inl"
+#include "RainLastTrainSearch.inl"

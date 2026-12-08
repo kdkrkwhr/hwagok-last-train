@@ -39,7 +39,22 @@ public:
     int32 SolvedLoops() const { return LoopRound; }
     bool HasMidnightTicket() const { return bLoopReward; }
 
+    FVector SearchEntrance() const;
+    FVector SearchSpot(int32 Index) const;
+    bool IsInSearch(const APawn& Pawn) const;
+    bool HasRunLog() const { return bHasRunLog; }
+    bool IsSearchDone() const { return bSearchReturned; }
+    int32 SearchClueCount() const;
+    FText SearchFriendLine(int32 Index) const;
 private:
+    bool bReadSearchRegister=false;
+    bool bReadSearchSeal=false;
+    bool bHasRunLog=false;
+    bool bSearchReturned=false;
+    void BuildLastTrainSearch();
+    FText SearchObjective() const;
+    FText SearchHint(const APawn&) const;
+    bool InteractSearch(APawn&);
     UPROPERTY() TObjectPtr<UStaticMesh> Cube;
     UPROPERTY() TObjectPtr<UMaterialInterface> Material;
     UPROPERTY() TObjectPtr<USceneComponent> SlidingPanel;
