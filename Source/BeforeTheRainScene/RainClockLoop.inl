@@ -135,7 +135,7 @@ void ARainExitFourQuest::RewindLoop(APawn& Pawn,FText Message)
     bLoopRunning=LoopRound<RoundCount;
     LoopVisitor=&Pawn;
     SetClockVisual();
-    Move(Pawn,LoopAt(-245,0),0.f);
+    Move(Pawn,LoopAt(-135,0),0.f);
     if (!Message.IsEmpty()) Show(MoveTemp(Message));
     SetActorTickEnabled(bLoopRunning);
 }
@@ -198,7 +198,7 @@ bool ARainExitFourQuest::InteractClock(APawn& Pawn)
             return true;
         }
         if (!bLoopReward) RewindLoop(Pawn,FText::GetEmpty());
-        else Move(Pawn,LoopAt(-245,0),0.f);
+        else Move(Pawn,LoopAt(-135,0),0.f);
         return true;
     }
     if (!IsInLoop(Pawn)) return false;

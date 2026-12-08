@@ -238,6 +238,7 @@ void ARainExitFourQuest::Move(APawn& Pawn,const FVector& Destination,float Yaw)
     {
         Member->GetCharacterMovement()->StopMovementImmediately();
         Member->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+        Member->SetWorkshopCamera(IsInLoop(Pawn));
         if (auto* Arm=Cast<URainRpgCameraArm>(Member->CameraBoom.Get())) Arm->ResetRecovery();
     }
     if (auto* PC=Cast<APlayerController>(Pawn.GetController()))

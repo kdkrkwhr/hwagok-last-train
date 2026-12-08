@@ -234,6 +234,16 @@ void ARainPlayController::RunRpgQA()
                 FTimerHandle Snap;
                 GetWorldTimerManager().SetTimer(Snap,FTimerDelegate::CreateWeakLambda(this,[this,Finish]
                 {
+                    const auto* CheckedQuest=ARainExitFourQuest::Find(*GetWorld());
+                    const FVector Center=CheckedQuest->LoopSign(1)-FVector(221,0,0);
+                    const FVector CameraOffset=PlayerCameraManager->GetCameraLocation()-Center;
+                    if (FMath::Abs(CameraOffset.X)>=330. || FMath::Abs(CameraOffset.Y)>=323. ||
+                        CameraOffset.Z<0. || CameraOffset.Z>260.)
+                    {
+                        UE_LOG(LogTemp,Warning,TEXT("RAIN_CLOCK_CAMERA outside the platform: %s"),*CameraOffset.ToString());
+                        Finish(false,TEXT("clock loop camera must stay inside the platform"));
+                        return;
+                    }
                     FScreenshotRequest::RequestScreenshot(TEXT("Hwagok-2358-Platform"),true,false,false,FIntRect(),true);
                     FTimerHandle Done;
                     GetWorldTimerManager().SetTimer(Done,FTimerDelegate::CreateWeakLambda(this,[Finish]
