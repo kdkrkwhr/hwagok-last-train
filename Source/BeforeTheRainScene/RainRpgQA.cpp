@@ -51,6 +51,12 @@ void ARainPlayController::RunRpgQA()
             if (FMath::IsNearlyEqual(Scale.Y,Scale.Z))
                 return Finish(false,TEXT("female NPC must use a separately fitted silhouette"));
         }
+        if (!NPC->ActorHasTag(TEXT("RainStoryCostume")) ||
+            (Index==14 && !RainFriends::Line(Index).ToString().Contains(TEXT("그림"))))
+            return Finish(false,TEXT("each NPC needs a story costume, including the children's drawing clue"));
+        if (FParse::Param(FCommandLine::Get(),TEXT("RainPublicPreview")) &&
+            Display!=FString::Printf(TEXT("동네 친구 %02d"),Index+1))
+            return Finish(false,TEXT("public screenshots must use aliases"));
         Seen.Add(Display);
     }
     const FVector Stocky=BodyScales[0], Strong=BodyScales[1], Lean=BodyScales[7], TallBroad=BodyScales[9];
@@ -113,9 +119,9 @@ void ARainPlayController::RunRpgQA()
         TravelDestination.Reset();
         if (PlayerCameraManager) PlayerCameraManager->StopCameraFade();
 
-        const int32 Markers[] = { INDEX_NONE, 1, 7, 11, 13, 14 };
+        const int32 Markers[] = { INDEX_NONE, 1, 4, 7, 11, 13, 14 };
         const TCHAR* ShotNames[] = { TEXT("Hwagok-01-Entrance"), TEXT("Hwagok-02-Courtyard-West"),
-            TEXT("Hwagok-03-Courtyard-Center"), TEXT("Hwagok-04-Courtyard-East"), TEXT("Hwagok-05-Courtyard-Notes"), TEXT("Hwagok-06-Courtyard-Captain") };
+            TEXT("Hwagok-07-Courtyard-Workers"), TEXT("Hwagok-03-Courtyard-Center"), TEXT("Hwagok-04-Courtyard-East"), TEXT("Hwagok-05-Courtyard-Notes"), TEXT("Hwagok-06-Courtyard-Captain") };
         auto CaptureReady=MakeShared<bool>(true);
         for (int32 I=0; I<UE_ARRAY_COUNT(Markers); ++I)
         {
@@ -165,10 +171,10 @@ void ARainPlayController::RunRpgQA()
         FTimerHandle Exit;
         GetWorldTimerManager().SetTimer(Exit,FTimerDelegate::CreateWeakLambda(this,[CaptureReady]
         {
-            UE_LOG(LogTemp,Display,TEXT("RAIN_RPG_QA result=%s detail=gallery entrance, three NPC interactions and two portraits"),
+            UE_LOG(LogTemp,Display,TEXT("RAIN_RPG_QA result=%s detail=gallery entrance, four NPC interactions and two portraits"),
                 *CaptureReady ? TEXT("PASS") : TEXT("FAIL"));
             FPlatformMisc::RequestExitWithStatus(false,*CaptureReady ? 0 : 1);
-        }),18.5f,false);
+        }),21.5f,false);
         return;
     }
     if (FParse::Param(FCommandLine::Get(), TEXT("RainFriendCapture")))

@@ -6,13 +6,13 @@ Unreal Engine 5.8으로 만든 싱글 플레이 3인칭 액션 RPG 프로토타�
 
 | 화곡역 입구 | 마당 · 막차와 책방 |
 | --- | --- |
-| ![화곡역 간판이 보이는 지하철 입구](docs/images/entrance-courtyard.png) | ![막차와 책방 이야기를 하는 NPC](docs/images/npc-west-silhouettes.png) |
+| ![화곡역 간판이 보이는 지하철 입구](docs/images/entrance-courtyard.png) | ![회피 타이밍을 알려주는 NPC](docs/images/npc-story-west.png) |
 
 | 마당 · 기록과 길 안내 | 마당 · 자매와 동네 이웃 |
 | --- | --- |
-| ![동네의 이야기를 전하는 NPC](docs/images/npc-center-silhouettes.png) | ![정주린과 정주연의 이름표와 대화](docs/images/npc-east-everyday.png) |
+| ![동네의 이야기를 전하는 NPC](docs/images/npc-story-center.png) | ![자매와 동네 이웃의 대화](docs/images/npc-story-east.png) |
 
-[기록 담당 NPC](docs/images/npc-notes-everyday.png) · [신문 가방을 든 NPC](docs/images/npc-captain-everyday.png)
+[화물표를 챙긴 하역 기사](docs/images/npc-story-workers.png) · [영수증 단서](docs/images/npc-story-notes.png) · [아이들이 그린 그림을 든 안내자](docs/images/npc-story-teacher.png)
 
 ![김씨가 화곡역 승강장에서 전투하는 장면](docs/images/combat-kim.png)
 
@@ -22,7 +22,7 @@ Unreal Engine 5.8으로 만든 싱글 플레이 3인칭 액션 RPG 프로토타�
 **마당 탐험 → 가까이서 F로 대화 → 화곡역 진입 → 전투·보상 → 마당 복귀**
 
 - **주인공 김씨:** 파티 편성과 교체 없이 바로 조작합니다.
-- **NPC 15명:** 가까운 NPC는 머리 위 이름표로 구분하고, F로 말을 걸 수 있습니다. 막차 시각을 기록하는 사람부터 옛 안내방송을 모으는 사람까지, 15명 모두 역할과 대사가 다릅니다. 정주린과 정주연은 따로 대화할 수 있습니다. 사람형 모델에 역할별 소품, 일상복, 서로 다른 키와 체형을 적용했습니다. [모델 출처](docs/model-credits.md)
+- **NPC 15명:** 가까운 NPC는 머리 위 이름표로 구분하고, F로 말을 걸 수 있습니다. 낯선 화물표, 사라진 출구, 아이들의 그림 등 15명이 각자의 시점에서 막차의 이상 현상을 이야기합니다. 단서는 대사로 제공됩니다. 인물별 색과 옷차림, 역할 소품으로 구분했습니다. [모델 출처](docs/model-credits.md)
 - **3인칭 카메라:** 이동 방향은 시점 기준이며, 벽 때문에 카메라가 당겨졌다가 시야가 확보되면 서서히 돌아옵니다.
 - **던전 전투와 보상:** 일반 적과 보스, 전리품 획득, 재입장 후 해당 플레이 세션의 상태 유지를 포함합니다.
 
@@ -36,6 +36,6 @@ Unreal Engine 5.8으로 만든 싱글 플레이 3인칭 액션 RPG 프로토타�
 
 ## 공개본과 실행 범위
 
-이 저장소는 **소스 공개본**입니다. C++ 소스, 입력 및 대표 설정, 전투 데이터, 직접 제작한 간판 두 장, 실제 플레이 이미지를 담았습니다. 마당 캡처에는 집 PC 버전의 이름표가 보이며, 이름을 담은 로컬 설정 파일은 포함하지 않았습니다. Unreal 맵, Blueprint, 모델, 애니메이션 등 바이너리 에셋은 재배포 조건을 확인하기 전까지 제외했습니다. **이 저장소만 클론해서는 게임을 실행할 수 없습니다.**
+이 저장소는 **소스 공개본**입니다. C++ 소스, 입력 및 대표 설정, 전투 데이터, 직접 제작한 간판 두 장, 실제 플레이 이미지를 담았습니다. 공개 마당 캡처는 별칭을 사용하며, 개인 이름이나 현실 직업을 기록한 설정 파일은 포함하지 않습니다. Unreal 맵, Blueprint, 모델, 애니메이션 등 바이너리 에셋은 재배포 조건을 확인하기 전까지 제외했습니다. **이 저장소만 클론해서는 게임을 실행할 수 없습니다.**
 
 별도로 권한이 있는 원본 프로젝트의 `Content/`가 있다면 같은 경로 구조로 배치하고, Unreal Engine 5.8 및 Visual Studio C++ Build Tools로 `BeforeTheRainScene.uproject`를 빌드하세요. Windows에서 `Play-RPG.cmd`로 플레이할 수 있습니다. 검증 범위와 공개 제외 항목은 [실행 및 검증 메모](docs/verification.md)에 정리했습니다.

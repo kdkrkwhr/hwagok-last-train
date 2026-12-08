@@ -4,6 +4,7 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/Texture.h"
 #include "Engine/World.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "GameFramework/Actor.h"
@@ -13,7 +14,7 @@ namespace RainFriendLooks
 {
 namespace
 {
-enum class EProp : uint8 { Watch, Books, Map, Recorder, Umbrella, Tools, Camera, Gym, LostBox, Lantern, Satchel, Mic, Tea, Notepad, News };
+enum class EProp : uint8 { PlanTube, Trainer, Catalog, Laptop, Cargo, FitKit, Camera, Pizza, Keys, Commute, PhotoTote, Practicum, FlashBook, Receipts, ClassArt };
 struct FLook
 {
     const TCHAR* Model;
@@ -24,21 +25,21 @@ struct FLook
     int32 Portrait = 0;
 };
 const FLook Looks[] = {
-    { TEXT("M03"), TEXT("74634E"), EProp::Watch, {1.10,1.10,1.00} },
-    { TEXT("M04"), TEXT("435546"), EProp::Books, {1.06,1.16,1.11} },
-    { TEXT("M02"), TEXT("AA6A32"), EProp::Map, FVector(.97) },
-    { TEXT("M01"), TEXT("2B5272"), EProp::Recorder, FVector(.98) },
-    { TEXT("M02"), TEXT("56684C"), EProp::Umbrella, FVector(1.02) },
-    { TEXT("M04"), TEXT("965644"), EProp::Tools, FVector(1.01) },
-    { TEXT("M01"), TEXT("454C63"), EProp::Camera, FVector(1.02) },
-    { TEXT("M04"), TEXT("266989"), EProp::Gym, {.94,.92,1.10} },
-    { TEXT("M03"), TEXT("AF814E"), EProp::LostBox, FVector(.98) },
-    { TEXT("M02"), TEXT("BA742C"), EProp::Lantern, {1.20,1.23,1.15} },
-    { TEXT("Knit"), TEXT("87585B"), EProp::Satchel, {.98,1.00,1.02}, 1 },
-    { TEXT("F03"), TEXT("426C7E"), EProp::Mic, {.98,1.01,.95} },
-    { TEXT("Hoodie"), TEXT("327467"), EProp::Tea, {1.,1.,1.02}, 2 },
-    { TEXT("F02"), TEXT("C18F36"), EProp::Notepad, {1.01,1.03,.99} },
-    { TEXT("Captain"), TEXT("4B597F"), EProp::News, {1.14,1.15,1.02}, 3 },
+    { TEXT("M03"), TEXT("667152"), EProp::PlanTube, {1.10,1.10,1.00} },
+    { TEXT("M04"), TEXT("2A456A"), EProp::Trainer, {1.06,1.16,1.11} },
+    { TEXT("M02"), TEXT("686E75"), EProp::Catalog, FVector(.97) },
+    { TEXT("M01"), TEXT("26485D"), EProp::Laptop, FVector(.98) },
+    { TEXT("M02"), TEXT("646949"), EProp::Cargo, FVector(1.02) },
+    { TEXT("M04"), TEXT("7E633F"), EProp::FitKit, FVector(1.01) },
+    { TEXT("M01"), TEXT("243041"), EProp::Camera, FVector(1.02) },
+    { TEXT("M04"), TEXT("7A3044"), EProp::Pizza, {.94,.92,1.10} },
+    { TEXT("M03"), TEXT("585054"), EProp::Keys, FVector(.98) },
+    { TEXT("M02"), TEXT("39486A"), EProp::Commute, {1.20,1.23,1.15} },
+    { TEXT("Knit"), TEXT("494D55"), EProp::PhotoTote, {.98,1.00,1.02}, 1 },
+    { TEXT("F03"), TEXT("507883"), EProp::Practicum, {.98,1.01,.95} },
+    { TEXT("Hoodie"), TEXT("79568E"), EProp::FlashBook, {1.,1.,1.02}, 2 },
+    { TEXT("F02"), TEXT("3F5872"), EProp::Receipts, {1.01,1.03,.99} },
+    { TEXT("Captain"), TEXT("CC8D42"), EProp::ClassArt, {1.14,1.15,1.02}, 3 },
 };
 
 const TCHAR* PortraitPath(int32 Variant)
@@ -80,7 +81,15 @@ bool FitEverydayPortrait(ACasualHeroine& Model, int32 Variant)
         return true;
     };
     // Reuse the rigged long trousers and closed shoes instead of painting over skin.
-    if (Variant==2 && (!Apply(TEXT("Trousers"),Knit[3]) || !Apply(TEXT("Shoes"),Knit[5]))) return false;
+    if (Variant==2)
+    {
+        if (!Apply(TEXT("Trousers"),Knit[3]) || !Apply(TEXT("Shoes"),Knit[5])) return false;
+        // Swap only the hoodie albedo; keep its own UVs, normals and fitted sleeve mesh.
+        auto* Hoodie=LoadObject<UTexture>(nullptr,TEXT("/Game/Sample/Tex/T_Hoodie_4.T_Hoodie_4"));
+        if (auto* Top=FindPart(TEXT("Sweater")); Top && Hoodie)
+            if (auto* Material=Top->CreateDynamicMaterialInstance(0))
+                Material->SetTextureParameterValue(TEXT("Param_2"),Hoodie);
+    }
     if (Variant==3)
     {
         auto* Ochre=LoadObject<UMaterialInterface>(nullptr,
@@ -135,55 +144,136 @@ bool AddProps(AActor& Anchor, const FLook& Look)
     };
     const auto Box=[&](FVector P,FVector Cm,FLinearColor Color){Part(Shapes.Box,P,Cm,Color);};
     const auto Tube=[&](FVector P,FVector Cm,FLinearColor Color){Part(Shapes.Tube,P,Cm,Color);};
+    // Use mounted costume pieces and hand/side props, not a second skin mesh.
+    // Positions are in the same forward-facing frame as the interaction anchor.
+    const FLinearColor Chalk(.72f,.66f,.56f,1.f);
+    const FLinearColor Reflective(.73f,.65f,.22f,1.f);
+    const auto Strap=[&](FVector P,float Length,FLinearColor Color,float Slant=0.f)
+    {
+        Part(Shapes.Box,P,{1.7,3.2,Length},Color,FRotator(0,0,Slant));
+    };
+    const auto Folder=[&](FVector P,FLinearColor Cover)
+    {
+        Box(P,{6,22,30},Cover);
+        Box(P+FVector(3,1,1),{.8,17,23},Paper);
+        Box(P+FVector(4,1,10),{1.0,11,2},Ink);
+    };
+    const auto Bag=[&](FVector P,FVector Size,FLinearColor Color)
+    {
+        Box(P,Size,Color);
+        Box(P+FVector(Size.X*.51,0,3),{2,Size.Y*.86,5},Ink);
+        Box(P+FVector(0,0,Size.Z*.5+3),{4,Size.Y*.44,5},Metal);
+    };
+    const auto Apron=[&](float Chest,float Waist,FLinearColor Color)
+    {
+        Box({Chest,0,103},{2.3,29,23},Color);
+        Part(Shapes.Box,{Waist,0,74},{2,33,36},Color,FRotator(6,0,0));
+        Box({Waist+1,0,77},{1.5,17,11},Ink);
+        Box({Waist,0,91},{3,38,4},Color);
+        Strap({Chest-3,-10,124},24,Color,-18);
+        Strap({Chest-3,10,124},24,Color,18);
+    };
     switch (Look.Prop)
     {
-    case EProp::Watch:
-        Box({17,18,104},{5,16,23},Accent); Box({20,18,104},{1,13,19},Paper);
-        Tube({24,15,121},{9,9,4},Metal); break;
-    case EProp::Books:
-        Box({14,52,17},{33,31,35},Ink); Box({14,52,37},{21,29,6},Accent);
-        Box({14,52,42},{20,27,3},Paper); Box({14,52,46},{18,23,5},Metal); break;
-    case EProp::Map:
-        Part(Shapes.Tube,{-5,28,84},{12,12,63},Accent,FRotator(0,0,-15));
-        Tube({-5,21,113},{13,13,7},Metal); break;
-    case EProp::Recorder:
-        Box({14,22,92},{12,20,18},Accent); Box({21,21,94},{3,15,8},Ink);
-        Tube({16,22,106},{5,5,12},Metal); break;
-    case EProp::Umbrella:
-        Part(Shapes.Tube,{12,42,42},{6,6,78},Accent,FRotator(0,0,8));
-        Part(Shapes.Round,{12,37,83},{7,10,8},Ink);
-        Tube({12,48,4},{4,4,7},Metal); break;
-    case EProp::Tools:
-        Box({22,41,13},{40,26,28},Accent); Box({22,41,29},{25,4,5},Ink);
-        Box({40,41,16},{4,6,9},Metal); break;
+    case EProp::PlanTube:
+        Part(Shapes.Tube,{8,32,76},{11,11,65},Accent,FRotator(0,0,-13));
+        Tube({8,25,108},{12,12,6},Ink);
+        Box({18,9,102},{3,15,13},Accent);
+        Strap({17,-7,119},38,Ink,20);
+        break;
+    case EProp::Trainer:
+        Bag({14,48,14},{26,36,27},Accent);
+        Strap({13,-17,132},19,Accent,-6);
+        Strap({13,17,132},19,Accent,6);
+        Strap({19,0,133},22,Ink,0);
+        Tube({22,0,119},{8,8,3},Ink);
+        Box({24,0,119},{1,5,3},Lens);
+        break;
+    case EProp::Catalog:
+        Bag({11,31,69},{11,27,32},Accent);
+        Folder({22,28,89},Ink);
+        Box({27,29,92},{1,9,2},Reflective);
+        break;
+    case EProp::Laptop:
+        Bag({8,32,86},{10,29,33},Ink);
+        Strap({17,-2,118},65,Ink,30);
+        Box({14,34,92},{1,12,3},Accent);
+        Box({15,28,92},{1,2,2},Lens);
+        break;
+    case EProp::Cargo:
+        Bag({16,41,19},{33,35,36},Accent);
+        Box({34,38,26},{1,16,13},Chalk);
+        Box({35,38,28},{1,10,2},Ink);
+        Strap({16,-12,121},27,Reflective,-12);
+        Strap({16,12,121},27,Reflective,12);
+        break;
+    case EProp::FitKit:
+        Bag({14,44,13},{36,24,25},Accent);
+        Box({24,44,29},{21,16,3},Chalk);
+        Box({21,23,93},{7,8,8},Reflective);
+        Box({19,0,91},{2,32,4},Ink);
+        break;
     case EProp::Camera:
-        Box({23,17,112},{12,22,16},Ink); Part(Shapes.Tube,{31,17,113},{15,15,12},Lens,FRotator(90,0,0));
-        Box({23,22,121},{7,7,4},Accent); break;
-    case EProp::Gym:
-        Part(Shapes.Tube,{16,41,15},{26,25,45},Accent,FRotator(0,0,90));
-        Box({16,40,29},{7,21,4},Ink); Tube({21,15,124},{5,5,8},Metal); break;
-    case EProp::LostBox:
-        Box({14,47,13},{35,30,26},Accent); Box({14,47,27},{37,32,4},Paper);
-        Box({33,47,16},{3,11,7},Paper); break;
-    case EProp::Lantern:
-        Tube({12,43,18},{18,18,7},Metal); Tube({12,43,28},{11,11,19},Accent);
-        Tube({12,43,40},{18,18,6},Ink); break;
-    case EProp::Satchel:
-        Box({12,26,78},{14,26,25},Accent); Box({20,26,84},{3,26,10},Paper); break;
-    case EProp::Mic:
-        Box({15,25,94},{9,15,19},Accent); Tube({15,25,108},{7,7,11},Ink);
-        Part(Shapes.Round,{15,25,115},{8,8,8},Metal); break;
-    case EProp::Tea:
-        Box({17,41,14},{28,29,27},Ink); Tube({17,41,44},{13,13,31},Accent);
-        Tube({17,41,61},{13,13,6},Paper); Tube({23,54,32},{8,8,9},Paper); break;
-    case EProp::Notepad:
-        Box({16,20,92},{8,18,24},Accent); Box({21,20,92},{2,15,21},Paper);
-        Tube({23,27,95},{2.5,2.5,22},Accent); break;
-    case EProp::News:
-        Box({14,23,83},{13,26,29},Accent); Box({22,23,96},{4,21,14},Paper);
-        Box({25,23,100},{1,16,3},Ink); break;
+        Box({23,17,112},{12,22,16},Ink);
+        Part(Shapes.Tube,{31,17,113},{15,15,12},Lens,FRotator(90,0,0));
+        Box({23,22,121},{7,7,4},Accent);
+        Strap({17,-7,125},31,Accent,24);
+        break;
+    case EProp::Pizza:
+        Apron(20,16,Accent);
+        Bag({18,42,19},{35,42,36},Accent);
+        Box({21,42,40},{30,31,5},Paper);
+        Box({35,42,40},{2,24,2},Ink);
+        break;
+    case EProp::Keys:
+        Apron(19,16,Accent);
+        Bag({13,24,77},{9,14,17},Ink);
+        Part(Shapes.Tube,{24,20,79},{8,8,1.3},Metal,FRotator(90,0,0));
+        Box({24,17,73},{2,2,9},Reflective);
+        Box({24,23,71},{2,2,12},Metal);
+        break;
+    case EProp::Commute:
+        Bag({10,37,62},{12,28,33},Ink);
+        Strap({20,-4,130},23,Accent,-14);
+        Box({21,2,115},{2,9,12},Chalk);
+        Box({23,2,116},{.8,5,2},Accent);
+        break;
+    case EProp::PhotoTote:
+        Bag({12,27,76},{13,26,30},Accent);
+        Strap({14,13,112},47,Ink,-9);
+        Box({21,25,87},{1,12,8},Lens);
+        break;
+    case EProp::Practicum:
+        Bag({-13,2,102},{13,28,34},Accent);
+        Strap({13,-12,122},35,Accent,-10);
+        Strap({13,12,122},35,Accent,10);
+        Folder({16,21,94},Accent);
+        break;
+    case EProp::FlashBook:
+        Folder({15,24,84},Accent);
+        Box({20,26,91},{1,13,3},Accent);
+        Box({12,-15,96},{4,10,9},Accent);
+        Strap({14,12,119},29,Accent,-18);
+        break;
+    case EProp::Receipts:
+        Folder({16,20,92},Accent);
+        Box({20,19,99},{1,9,24},Chalk);
+        Box({21,19,104},{.7,6,1},Ink);
+        Box({21,19,100},{.7,6,1},Ink);
+        break;
+    case EProp::ClassArt:
+        Apron(22,18,Accent);
+        Folder({15,27,84},Accent);
+        // Three colored marks and an extra window drawn on the station card.
+        Box({20,23,87},{1,4,6},Reflective);
+        Box({20,29,87},{1,4,6},Lens);
+        Box({20,33,87},{1,3,6},Accent);
+        Box({20,35,94},{1,3,5},Ink);
+        break;
     }
-    return Parts>=2;
+    if (Parts<4) return false;
+    Anchor.Tags.Add(TEXT("RainStoryCostume"));
+    return true;
 }
 }
 
