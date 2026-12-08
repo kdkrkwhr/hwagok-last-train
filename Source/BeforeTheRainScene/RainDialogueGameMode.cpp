@@ -489,14 +489,57 @@ void ARainDialogueGameMode::BuildDialogue()
                 CombatHUD->SetVisibility(ESlateVisibility::Collapsed);
             }
         }
+        // Courtyard conversations have a legible two-tier card. Short prompts
+        // and loading status keep the compact hint style.
+        const auto SpeechPart=[PC](bool bBody)
+        {
+            FString Speaker, Body;
+            PC->GetStageTravelHint().ToString().Split(TEXT("\n"),&Speaker,&Body);
+            return FText::FromString(bBody ? MoveTemp(Body) : MoveTemp(Speaker));
+        };
+        const auto SpeechVisible=[SpeechPart]
+        {
+            return !SpeechPart(true).IsEmpty();
+        };
+        const auto DialogueWidth=[PC]
+        {
+            int32 W=0,H=0;
+            PC->GetViewportSize(W,H);
+            return FMath::Clamp(W*.68f,260.f,820.f);
+        };
+        static const FSlateRoundedBoxBrush NpcTalkPanel(FLinearColor(.016f,.028f,.037f,.96f),14.f);
         TravelHint=SNew(SOverlay)
             + SOverlay::Slot() [ RainFriends::MakeNameOverlay(PC) ]
             + SOverlay::Slot().VAlign(VAlign_Bottom).HAlign(HAlign_Center).Padding(14)
             [
                 SNew(SBorder).BorderImage(&Panel).Padding(FMargin(12,6))
+                .Visibility_Lambda([SpeechVisible] {return SpeechVisible() ? EVisibility::Collapsed : EVisibility::HitTestInvisible;})
                 [ SNew(STextBlock).Text_Lambda([PC] {
                     return PC->GetStageTravelHint();
-                }).Font(FCoreStyle::GetDefaultFontStyle("Bold", 15)).ColorAndOpacity(FLinearColor(.96,.91,.84)) ]
+                }).Font(FCoreStyle::GetDefaultFontStyle("Bold",15)).ColorAndOpacity(FLinearColor(.96f,.91f,.84f)) ]
+            ]
+            + SOverlay::Slot().VAlign(VAlign_Bottom).HAlign(HAlign_Center).Padding(FMargin(12,0,12,22))
+            [
+                SNew(SBox).WidthOverride_Lambda([DialogueWidth]{return FOptionalSize(DialogueWidth());})
+                .Visibility_Lambda([SpeechVisible] {return SpeechVisible() ? EVisibility::HitTestInvisible : EVisibility::Collapsed;})
+                [
+                    SNew(SBorder).BorderImage(&NpcTalkPanel).Padding(FMargin(22,13,22,17))
+                    [
+                        SNew(SVerticalBox)
+                        + SVerticalBox::Slot().AutoHeight().Padding(0,0,0,7)
+                        [
+                            SNew(STextBlock).Text_Lambda([SpeechPart]{return SpeechPart(false);})
+                            .Font(FCoreStyle::GetDefaultFontStyle("Bold",22)).AutoWrapText(true)
+                            .ColorAndOpacity(FLinearColor(.56f,.91f,.80f))
+                        ]
+                        + SVerticalBox::Slot().AutoHeight()
+                        [
+                            SNew(STextBlock).Text_Lambda([SpeechPart]{return SpeechPart(true);})
+                            .Font(FCoreStyle::GetDefaultFontStyle("Regular",26)).AutoWrapText(true)
+                            .ColorAndOpacity(FLinearColor(.96f,.97f,.97f))
+                        ]
+                    ]
+                ]
             ];
         Menu=SNew(SOverlay)
             + SOverlay::Slot().VAlign(VAlign_Center).HAlign(HAlign_Center)
