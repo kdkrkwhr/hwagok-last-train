@@ -79,6 +79,7 @@ FText ARainPlayController::GetStageTravelHint() const
 
 void ARainPlayController::InteractPressed()
 {
+    if (LastTrainOpening!=nullptr) return;
     if (bChangingMode || IsStageLoading()) return;
     if (bRpgFlow && GetPlayMode()==EGamePlayMode::HubDialogue && CourtyardDialogueReturn.IsSet())
     {

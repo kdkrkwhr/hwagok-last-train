@@ -5,6 +5,7 @@
 #include "RainStationEncounter.h"
 #include "RainStagePortal.h"
 #include "RainFriends.h"
+#include "RainLastTrainPrologue.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/BoxComponent.h"
 #include "Components/InputComponent.h"
@@ -126,24 +127,33 @@ void ARainPlayController::ConnectHub(ARainDialogueGameMode* Mode, AActor* Camera
         UE_LOG(LogTemp, Warning, TEXT("Rain travel requires a courtyard arrival, destination portal and valid roster."));
     SetViewTarget(Camera);
     if (bRpgFlow && CourtyardStart) RainFriends::Spawn(*GetWorld(), *CourtyardStart);
-    if (!bRpgFlow || !EnterCourtyard())
-    {
-        ApplyInput(EGamePlayMode::HubDialogue);
-        Hub->SetInterfaceMode(EGamePlayMode::HubDialogue);
-    }
-    else
-    {
-        GetWorldTimerManager().ClearTimer(DoorCutTimer);
-        GetWorldTimerManager().ClearTimer(DoorRevealTimer);
-        TravelDestination.Reset();
-        SetViewTarget(GetPawn());
-        if (PlayerCameraManager)
-        {
-            PlayerCameraManager->StopCameraFade();
-            PlayerCameraManager->SetGameCameraCutThisFrame();
-        }
-    }
+    const bool bExistingQA=FParse::Param(Args,TEXT("RainRpgQA")) ||
+        FParse::Param(Args,TEXT("RainRpgJourneyQA")) || FParse::Param(Args,TEXT("RainSkipOpening"));
+    if (!(bRpgFlow && !bExistingQA && StartLastTrainOpening()))
+        StartCourtyardPlay();
 #if WITH_EDITOR
+    if (FParse::Param(Args,TEXT("RainOpeningQA")) || FParse::Param(Args,TEXT("RainOpeningSkipQA")))
+    {
+        GetWorldTimerManager().SetTimerForNextTick(FTimerDelegate::CreateWeakLambda(this,[this]
+        {
+            bool bOpening=false;
+            for (TActorIterator<AActor> It(GetWorld()); It; ++It)
+                if (It->ActorHasTag(TEXT("RainLastTrainOpening"))) { bOpening=true; break; }
+            if (!bOpening || IsInCourtyard())
+            {
+                UE_LOG(LogTemp,Display,TEXT("RAIN_RPG_QA result=FAIL detail=opening must precede the playable courtyard"));
+                FPlatformMisc::RequestExitWithStatus(false,1);
+                return;
+            }
+            if (GetPawn() || GetPlayMode()==EGamePlayMode::ActionCombat)
+            {
+                UE_LOG(LogTemp,Display,TEXT("RAIN_RPG_QA result=FAIL detail=opening must block player control"));
+                FPlatformMisc::RequestExitWithStatus(false,1);
+                return;
+            }
+            if (FParse::Param(FCommandLine::Get(),TEXT("RainOpeningSkipQA"))) JumpPressed();
+        }));
+    }
     if (FParse::Param(FCommandLine::Get(), TEXT("RainRpgQA"))) GetWorldTimerManager().SetTimerForNextTick(this,&ARainPlayController::RunRpgQA);
     if (FParse::Param(FCommandLine::Get(), TEXT("RainFrameworkQA"))) RunFrameworkQA();
     if (FParse::Param(FCommandLine::Get(), TEXT("RainComboQA")))
@@ -170,6 +180,53 @@ void ARainPlayController::ConnectHub(ARainDialogueGameMode* Mode, AActor* Camera
         StartRainPortalQA(this);
     }
 #endif
+}
+
+bool ARainPlayController::StartLastTrainOpening()
+{
+    if (!IsLocalController() || !PartyPawns.IsValidIndex(0) || !IsValid(PartyPawns[0])) return false;
+    FActorSpawnParameters Params;
+    Params.Owner=this;
+    Params.ObjectFlags=RF_Transient;
+    LastTrainOpening=GetWorld()->SpawnActor<ARainLastTrainPrologue>(FVector(31000,25000,11000),FRotator::ZeroRotator,Params);
+    if (!LastTrainOpening) return false;
+    if (!LastTrainOpening->Play(*this,*PartyPawns[0]))
+    {
+        LastTrainOpening->Destroy();
+        LastTrainOpening=nullptr;
+        return false;
+    }
+    Hub->SetInterfaceMode(EGamePlayMode::ActionCombat);
+    ApplyInput(EGamePlayMode::ActionCombat);
+    return true;
+}
+
+void ARainPlayController::FinishLastTrainOpening(ARainLastTrainPrologue& Opening)
+{
+    if (LastTrainOpening!=&Opening) return;
+    LastTrainOpening=nullptr;
+    StartCourtyardPlay();
+}
+
+void ARainPlayController::StartCourtyardPlay()
+{
+    if (!bRpgFlow || !EnterCourtyard())
+    {
+        ApplyInput(EGamePlayMode::HubDialogue);
+        Hub->SetInterfaceMode(EGamePlayMode::HubDialogue);
+    }
+    else
+    {
+        GetWorldTimerManager().ClearTimer(DoorCutTimer);
+        GetWorldTimerManager().ClearTimer(DoorRevealTimer);
+        TravelDestination.Reset();
+        SetViewTarget(GetPawn());
+        if (PlayerCameraManager)
+        {
+            PlayerCameraManager->StopCameraFade();
+            PlayerCameraManager->SetGameCameraCutThisFrame();
+        }
+    }
 }
 
 EGamePlayMode ARainPlayController::GetPlayMode() const
@@ -452,6 +509,7 @@ bool ARainPlayController::SelectPartyMember(int32 Slot)
 
 void ARainPlayController::ToggleMenu()
 {
+    if (LastTrainOpening) return;
     SwitchPlayMode(GetPlayMode() == EGamePlayMode::UIMenu ? BeforeMenu : EGamePlayMode::UIMenu);
 }
 
@@ -526,6 +584,7 @@ void ARainPlayController::LookUp(float Axis)
 }
 void ARainPlayController::JumpPressed()
 {
+    if (LastTrainOpening) { LastTrainOpening->Skip(); return; }
     if (auto* C = Cast<ARainActionCharacter>(GetPawn()); C && !bStageViewPrimed && GetPlayMode() == EGamePlayMode::ActionCombat) C->Jump();
 }
 void ARainPlayController::JumpReleased()
@@ -547,6 +606,7 @@ void ARainPlayController::SkillPressed()
 
 void ARainPlayController::EndPlay(const EEndPlayReason::Type Reason)
 {
+    if (IsValid(LastTrainOpening)) LastTrainOpening->Destroy();
     for (const auto& Member : PartyPawns) if (IsValid(Member)) Member->Destroy();
     Super::EndPlay(Reason);
 }

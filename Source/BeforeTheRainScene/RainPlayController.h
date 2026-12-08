@@ -7,6 +7,7 @@
 #include "RainPlayController.generated.h"
 
 class ARainActionCharacter;
+class ARainLastTrainPrologue;
 class ARainDialogueGameMode;
 class UBoxComponent;
 class UPartyManagerComponent;
@@ -56,6 +57,7 @@ public:
     bool IsRpgFlow() const { return bRpgFlow; }
     bool CanResumeCourtyardDialogue() const { return bRpgFlow && CourtyardDialogueReturn.IsSet(); }
     void ConnectHub(ARainDialogueGameMode* Mode, AActor* Camera);
+    void FinishLastTrainOpening(ARainLastTrainPrologue& Opening);
     void RefreshInputMode() { ApplyInput(GetPlayMode()); }
     const AActor* GetCourtyardArrival() const { return CourtyardStart; }
     UFUNCTION(BlueprintCallable, Category="Rain|Travel") bool EnterCourtyard();
@@ -108,6 +110,9 @@ protected:
 
 private:
     UPROPERTY(Transient) TObjectPtr<ARainDialogueGameMode> Hub;
+    UPROPERTY(Transient) TObjectPtr<ARainLastTrainPrologue> LastTrainOpening;
+    bool StartLastTrainOpening();
+    void StartCourtyardPlay();
     UPROPERTY(Transient) TObjectPtr<AActor> HubLens;
     UPROPERTY(Transient) TObjectPtr<AActor> CourtyardStart;
     UPROPERTY(Transient) TObjectPtr<ARainStagePortal> DungeonEntrance;
