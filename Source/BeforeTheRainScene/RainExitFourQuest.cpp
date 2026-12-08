@@ -244,7 +244,12 @@ void ARainExitFourQuest::Move(APawn& Pawn,const FVector& Destination,float Yaw)
     if (auto* PC=Cast<APlayerController>(Pawn.GetController()))
     {
         PC->SetControlRotation(View);
-        if (PC->PlayerCameraManager) PC->PlayerCameraManager->SetGameCameraCutThisFrame();
+        if (auto* Camera=PC->PlayerCameraManager.Get())
+        {
+            Camera->SetManualCameraFade(0.f,FLinearColor::Black,false);
+            Camera->StopCameraFade();
+            Camera->SetGameCameraCutThisFrame();
+        }
     }
     Feedback=FText::GetEmpty();
 }

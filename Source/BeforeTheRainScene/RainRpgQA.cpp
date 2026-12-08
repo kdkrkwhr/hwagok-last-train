@@ -194,6 +194,24 @@ void ARainPlayController::RunRpgQA()
             InteractPressed();
             if (GetPawn()!=Member || !Quest->IsInLoop(*Member) || Quest->HasRewound() || Quest->SolvedLoops()!=0)
                 return Finish(false,TEXT("the fragment must reveal the normal 23:59 platform first"));
+            if (FParse::Param(FCommandLine::Get(),TEXT("Rain2358EntryShot")))
+            {
+                GetWorldTimerManager().ClearTimer(DoorCutTimer);
+                GetWorldTimerManager().ClearTimer(DoorRevealTimer);
+                TravelDestination.Reset();
+                SetViewTarget(Member);
+                FTimerHandle Snap;
+                GetWorldTimerManager().SetTimer(Snap,FTimerDelegate::CreateWeakLambda(this,[this,Finish]
+                {
+                    UE_LOG(LogTemp,Display,TEXT("RAIN_ENTRY_FADE enabled=%d amount=%.2f"),
+                        PlayerCameraManager->bEnableFading,PlayerCameraManager->FadeAmount);
+                    FScreenshotRequest::RequestScreenshot(TEXT("Hwagok-2358-Entry"),true,false,false,FIntRect(),true);
+                    FTimerHandle Stop;
+                    GetWorldTimerManager().SetTimer(Stop,FTimerDelegate::CreateWeakLambda(this,[Finish]
+                    { Finish(true,TEXT("23:58 screenshot at normal entry")); }),.8f,false);
+                }),1.2f,false);
+                return;
+            }
             At(Quest->LoopSign(1));
             InteractPressed();
             if (Quest->SolvedLoops()!=0) return Finish(false,TEXT("a sign must not count before rewind"));
@@ -237,6 +255,7 @@ void ARainPlayController::RunRpgQA()
                     const auto* CheckedQuest=ARainExitFourQuest::Find(*GetWorld());
                     const FVector Center=CheckedQuest->LoopSign(1)-FVector(221,0,0);
                     const FVector CameraOffset=PlayerCameraManager->GetCameraLocation()-Center;
+                    UE_LOG(LogTemp,Display,TEXT("RAIN_CLOCK_CAMERA position=%s aim=%s pawn=%s"),*CameraOffset.ToString(),*PlayerCameraManager->GetCameraRotation().ToString(),*(GetPawn()->GetActorLocation()-Center).ToString());
                     if (FMath::Abs(CameraOffset.X)>=330. || FMath::Abs(CameraOffset.Y)>=323. ||
                         CameraOffset.Z<0. || CameraOffset.Z>260.)
                     {
@@ -244,6 +263,12 @@ void ARainPlayController::RunRpgQA()
                         Finish(false,TEXT("clock loop camera must stay inside the platform"));
                         return;
                     }
+                    FHitResult Probe;
+                    const FVector Pos=PlayerCameraManager->GetCameraLocation();
+                    const bool Blocked=GetWorld()->LineTraceSingleByChannel(Probe,Pos,
+                        Pos+PlayerCameraManager->GetCameraRotation().Vector()*850.,ECC_Visibility,FCollisionQueryParams(SCENE_QUERY_STAT(RainClockSight),false,GetPawn()));
+                    UE_LOG(LogTemp,Display,TEXT("RAIN_CLOCK_VIEW hit=%d actor=%s position=%s depth=%.1f"),Blocked,
+                        *GetNameSafe(Probe.GetActor()),*Probe.ImpactPoint.ToString(),Probe.Distance);
                     FScreenshotRequest::RequestScreenshot(TEXT("Hwagok-2358-Platform"),true,false,false,FIntRect(),true);
                     FTimerHandle Done;
                     GetWorldTimerManager().SetTimer(Done,FTimerDelegate::CreateWeakLambda(this,[Finish]

@@ -10,7 +10,7 @@
 
 namespace
 {
-const FVector Platform(5790,2200,0);
+const FVector Platform(4700,2600,11000);
 constexpr float RevealAt=3.2f;
 constexpr float ResetAt=25.f;
 constexpr int32 RoundCount=3;
@@ -106,7 +106,7 @@ void ARainExitFourQuest::BuildClockLoop()
         Lamp->SetupAttachment(RootComponent);
         Lamp->SetRelativeLocation(Platform+FVector(X,0,232));
         Lamp->SetLightColor(FLinearColor(.74f,.90f,1.f));
-        Lamp->SetIntensity(1050.f);
+        Lamp->SetIntensity(2250.f);
         Lamp->SetAttenuationRadius(520.f);
         Lamp->SetCastShadows(false);
         Lamp->RegisterComponent();
