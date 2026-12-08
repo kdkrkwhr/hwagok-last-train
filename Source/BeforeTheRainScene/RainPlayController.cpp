@@ -9,6 +9,7 @@
 #include "Components/BoxComponent.h"
 #include "Components/InputComponent.h"
 #include "EngineUtils.h"
+#include "Engine/DataTable.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerStart.h"
 #include "RainRpgCameraArm.h"
@@ -97,7 +98,20 @@ void ARainPlayController::ConnectHub(ARainDialogueGameMode* Mode, AActor* Camera
         if (FParse::Param(Args, Legacy)) { bRpgFlow = false; break; }
     TArray<FName> ChosenRoster = Mode->PartyOrder;
     if (bRpgFlow && ChosenRoster.Num()>1) ChosenRoster.SetNum(1);
-    if (Party->Initialize(Mode->PartyStats, ChosenRoster))
+    UDataTable* PlayableStats=Mode->PartyStats;
+    if (bRpgFlow && PlayableStats && !ChosenRoster.IsEmpty())
+    {
+        if (const auto* Template=PlayableStats->FindRow<FCharacterStatRow>(ChosenRoster[0],TEXT("RPG protagonist"),false))
+        {
+            FCharacterStatRow Solo=*Template;
+            Solo.DisplayName=NSLOCTEXT("RainRPG","KimProtagonist","김씨");
+            auto* LocalTable=NewObject<UDataTable>(this);
+            LocalTable->RowStruct=FCharacterStatRow::StaticStruct();
+            LocalTable->AddRow(ChosenRoster[0],Solo);
+            PlayableStats=LocalTable;
+        }
+    }
+    if (Party->Initialize(PlayableStats, ChosenRoster))
     {
         Party->OnVitalsChanged.AddUniqueDynamic(this,&ARainPlayController::PartyVitalsChanged);
         PartyPawns.SetNum(Party->NumMembers());

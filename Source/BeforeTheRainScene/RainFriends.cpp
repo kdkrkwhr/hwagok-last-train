@@ -56,25 +56,36 @@ FText Name(int32 Index)
         : FText::FromString(FString::Printf(TEXT("동네 친구 %02d"), Index+1));
 }
 
+namespace
+{
+struct FFriendStory { const TCHAR* Role; const TCHAR* Dialogue; };
+const FFriendStory Stories[Count] = {
+    { TEXT("막차 시간 기록자"), TEXT("어제 기록보다 막차가 2분 빨랐어. 오늘도 기록해 둘래.") },
+    { TEXT("책방 마감 도우미"), TEXT("책방 불 하나는 켜 둘게. 돌아오면 쉬었다 가.") },
+    { TEXT("골목 지도 제작자"), TEXT("기와담 끝 초록 간판이 화곡역이야. 그 앞에서 F.") },
+    { TEXT("옛 안내방송 수집가"), TEXT("막차 방송 뒤에 본 적 없는 행선지가 들렸어.") },
+    { TEXT("우산 수리점 주인"), TEXT("비 오면 이쪽 처마로 와. 우산 하나는 남겨 둘 테니.") },
+    { TEXT("간판 수리공"), TEXT("나올 땐 ‘나가는 곳’ 표지부터 봐. 그게 마당으로 이어져.") },
+    { TEXT("골목 사진가"), TEXT("급할수록 카메라부터 돌려. 뒤쪽에 길이 있을 수 있어.") },
+    { TEXT("동네 체육관 코치"), TEXT("크게 휘두르기 직전에 한 박자. 그때 Shift로 피해.") },
+    { TEXT("분실물 정리 담당"), TEXT("빛나는 게 떨어지면 다가가 봐. 놓친 물건이 있을지도.") },
+    { TEXT("야간 순찰 이웃"), TEXT("서두르지 마. 역에 들어가기 전에 여기서 숨 고르고 가.") },
+    { TEXT("약속을 기억하는 언니"), TEXT("정주연이랑 여기서 만나기로 했어. 막차가 와도 먼저 안 갈 거야.") },
+    { TEXT("역 소리를 모으는 동생"), TEXT("언니랑 기다리는데, 오늘은 안내음보다 발소리가 먼저 들렸어.") },
+    { TEXT("마당 찻집 주인"), TEXT("차 마시고 갈래? 화곡역은 초록 간판 쪽이야.") },
+    { TEXT("골목 기록 노트 주인"), TEXT("평소엔 다들 바로 집에 가는데, 오늘은 마당에 그대로 있네.") },
+    { TEXT("동네 소식 편집자"), TEXT("돌아오면 한 가지만 알려 줘. 막차에 누가 타고 있었어?") }
+};
+}
+
+FText Role(int32 Index)
+{
+    return Index>=0 && Index<Count ? FText::FromString(Stories[Index].Role) : FText::GetEmpty();
+}
+
 FText Line(int32 Index)
 {
-    static const TCHAR* Lines[Count] = {
-        TEXT("막차 시간이야. 역에 갈 거면 지금 출발하는 게 좋겠어."),
-        TEXT("책방 불은 아직 안 꺼졌네. 들어가 봐도 되겠어."),
-        TEXT("역 입구 표지판은 마당 반대편에 있어."),
-        TEXT("승강장 안이 조용해도 방심하지 마."),
-        TEXT("비 냄새가 나네. 돌아올 때는 마당에서 보자."),
-        TEXT("귀환 표지판을 봐 둬. 길을 잃으면 거기로 와."),
-        TEXT("달리다가 방향이 헷갈리면 카메라부터 돌려 봐."),
-        TEXT("상대가 크게 휘두르면 한 박자 보고 피하는 게 좋아."),
-        TEXT("빛나는 물건이 떨어지면 가까이에서 확인해 봐."),
-        TEXT("책방에서 잠깐 쉬고 가도 돼."),
-        TEXT("내 옆에 있는 사람? 내 자매야. 같이 기다리고 있었어."),
-        TEXT("응, 우리는 자매야. 막차 놓치기 전에 다녀와."),
-        TEXT("여기서는 역까지 금방이야. 표지판을 따라가 봐."),
-        TEXT("오늘은 마당이 꽤 북적이네."),
-        TEXT("돌아오면 어떤 일이 있었는지 들려줘.")};
-    return Index>=0 && Index<Count ? FText::FromString(Lines[Index]) : FText::GetEmpty();
+    return Index>=0 && Index<Count ? FText::FromString(Stories[Index].Dialogue) : FText::GetEmpty();
 }
 
 AActor* Find(UWorld& World, int32 Index)

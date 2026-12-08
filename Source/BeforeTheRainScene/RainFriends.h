@@ -15,5 +15,6 @@ namespace RainFriends
     int32 Nearby(const APawn& Player);
     FText Name(int32 Index);
     FText Line(int32 Index);
+    FText Role(int32 Index);
     TSharedRef<SWidget> MakeNameOverlay(ARainPlayController* Controller);
 }

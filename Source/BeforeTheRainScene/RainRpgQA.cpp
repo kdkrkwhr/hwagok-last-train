@@ -7,6 +7,8 @@
 #include "RainFriends.h"
 #include "RainRpgCameraArm.h"
 #include "Camera/PlayerCameraManager.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "RainActionCharacter.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "TimerManager.h"
@@ -21,6 +23,9 @@ void ARainPlayController::RunRpgQA()
     };
     if (!Party || Party->NumMembers()!=1 || SelectPartyMember(1))
         return Finish(false, TEXT("only the original protagonist may be playable in RPG mode"));
+    const FCharacterStatRow* Lead=Party->GetStats(0);
+    if (!Lead || Lead->DisplayName.ToString()!=TEXT("김씨"))
+        return Finish(false, TEXT("RPG protagonist display name"));
     APawn* Member = GetPawn();
     if (!IsInCourtyard() || GetPlayMode()!=EGamePlayMode::ActionCombat || !Member || bShowMouseCursor)
         return Finish(false, TEXT("startup must directly possess the courtyard pawn"));
@@ -29,7 +34,7 @@ void ARainPlayController::RunRpgQA()
     {
         AActor* NPC = RainFriends::Find(*GetWorld(), Index);
         const FString Display = RainFriends::Name(Index).ToString();
-        if (!NPC || NPC==Member || Seen.Contains(Display) || RainFriends::Line(Index).IsEmpty())
+        if (!NPC || NPC==Member || Seen.Contains(Display) || RainFriends::Role(Index).IsEmpty() || RainFriends::Line(Index).IsEmpty())
             return Finish(false, TEXT("15 distinct colocated NPC records are required"));
         Seen.Add(Display);
     }
@@ -81,6 +86,64 @@ void ARainPlayController::RunRpgQA()
         !GetStageTravelHint().ToString().Contains(RainFriends::Name(10).ToString()) ||
         !GetStageTravelHint().ToString().Contains(RainFriends::Line(10).ToString()))
         return Finish(false, TEXT("nearby NPC must speak without switching possession"));
+    if (FParse::Param(FCommandLine::Get(), TEXT("RainFeatureCapture")))
+    {
+        GetWorldTimerManager().ClearTimer(DoorCutTimer);
+        GetWorldTimerManager().ClearTimer(DoorRevealTimer);
+        TravelDestination.Reset();
+        if (PlayerCameraManager) PlayerCameraManager->StopCameraFade();
+
+        const int32 Markers[] = { INDEX_NONE, 1, 7, 11 };
+        const TCHAR* ShotNames[] = { TEXT("Hwagok-01-Entrance"), TEXT("Hwagok-02-Courtyard-West"),
+            TEXT("Hwagok-03-Courtyard-Center"), TEXT("Hwagok-04-Courtyard-East") };
+        auto CaptureReady=MakeShared<bool>(true);
+        for (int32 I=0; I<UE_ARRAY_COUNT(Markers); ++I)
+        {
+            FTimerHandle Pose;
+            const int32 Index=Markers[I];
+            const TCHAR* ShotName=ShotNames[I];
+            const float Step=.35f+I*3.f;
+            GetWorldTimerManager().SetTimer(Pose, FTimerDelegate::CreateWeakLambda(this, [this,Index,CaptureReady]
+            {
+                auto* Player=Cast<ARainActionCharacter>(GetPawn());
+                AActor* Target=Index==INDEX_NONE ? DungeonEntrance.Get() : RainFriends::Find(*GetWorld(),Index);
+                if (!Player || !Target || !CourtyardStart) { *CaptureReady=false; return; }
+                const FVector Heading=Index==INDEX_NONE
+                    ? (Target->GetActorLocation()-CourtyardStart->GetActorLocation()).GetSafeNormal2D()
+                    : -Target->GetActorForwardVector().GetSafeNormal2D();
+                FVector Stand=Target->GetActorLocation()-Heading*(Index==INDEX_NONE ? 122. : Index==11 ? 78. : 112.);
+                Stand.Z=CourtyardStart->GetActorLocation().Z;
+                Player->SetActorLocationAndRotation(Stand,Heading.Rotation(),false,nullptr,ETeleportType::ResetPhysics);
+                Player->GetCharacterMovement()->StopMovementImmediately();
+                SetControlRotation(FRotator(Index==INDEX_NONE?2.:-11.,Heading.Rotation().Yaw,0.));
+                SetViewTarget(Player);
+                if (Index==INDEX_NONE)
+                {
+                    ActiveFriend=INDEX_NONE;
+                    if (!GetStageTravelHint().ToString().Contains(TEXT("화곡역"))) *CaptureReady=false;
+                }
+                else
+                {
+                    InteractPressed();
+                    if (ActiveFriend!=Index || !GetStageTravelHint().ToString().Contains(RainFriends::Line(Index).ToString()))
+                    { UE_LOG(LogTemp, Warning, TEXT("RAIN_GALLERY_CAPTURE wrong NPC expected=%d actual=%d"), Index, ActiveFriend); *CaptureReady=false; }
+                }
+            }),Step,false);
+            FTimerHandle ShotTimer;
+            GetWorldTimerManager().SetTimer(ShotTimer, FTimerDelegate::CreateWeakLambda(this,[ShotName,CaptureReady]
+            {
+                if (*CaptureReady) FScreenshotRequest::RequestScreenshot(ShotName,true,false,false,FIntRect(),true);
+            }),Step+1.7f,false);
+        }
+        FTimerHandle Exit;
+        GetWorldTimerManager().SetTimer(Exit,FTimerDelegate::CreateWeakLambda(this,[CaptureReady]
+        {
+            UE_LOG(LogTemp,Display,TEXT("RAIN_RPG_QA result=%s detail=gallery entrance and three NPC interactions"),
+                *CaptureReady ? TEXT("PASS") : TEXT("FAIL"));
+            FPlatformMisc::RequestExitWithStatus(false,*CaptureReady ? 0 : 1);
+        }),13.0f,false);
+        return;
+    }
     if (FParse::Param(FCommandLine::Get(), TEXT("RainFriendCapture")))
     {
         // Photograph this live interaction after the ordinary follow camera settles.
