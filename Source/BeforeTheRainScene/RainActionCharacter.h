@@ -7,6 +7,7 @@
 #include "RainActionCharacter.generated.h"
 
 class ACasualHeroine;
+class UPoseableMeshComponent;
 class ARainStationEncounter;
 class UMaterialInterface;
 class URainCombatRibbon;
@@ -43,6 +44,9 @@ public:
     UFUNCTION(BlueprintPure, Category="Action") int32 GetConfirmedHitCount() const { return ConfirmedHits; }
     UFUNCTION(BlueprintPure, Category="Action") int32 GetConfirmedSkillHitCount() const { return ConfirmedSkillHits; }
     UFUNCTION(BlueprintPure, Category="Action") bool HasActiveProjectile() const { return ProjectileRemaining > 0.f; }
+    bool PrepareMaleLook();
+    bool SelectMaleLook(bool bMale);
+    bool IsMaleLook() const { return bMaleAvatar; }
     ERainCombatPose GetCombatPose() const { return Move.Pose; }
     FRainConfirmedHit OnConfirmedHit;
     float GetCombatActiveStart() const { return Move.ActiveStart; }
@@ -113,6 +117,13 @@ private:
     bool bPreviousOrientToMovement = true;
     UPROPERTY(Transient) TObjectPtr<UPartyManagerComponent> Party;
     UPROPERTY(Transient) TArray<TObjectPtr<USkeletalMeshComponent>> OutfitMeshes;
+    UPROPERTY(Transient) TObjectPtr<UPoseableMeshComponent> MaleLook;
+    TArray<FTransform> SourceRest, MaleRest;
+    TArray<int32> MaleSourceBone;
+    FDelegateHandle PoseDelegate;
+    EVisibilityBasedAnimTickOption SavedLookTick=EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
+    bool bMaleAvatar=false;
+    void RefreshMalePose();
     int32 PartySlot = INDEX_NONE;
     double DodgeStarted = -TNumericLimits<double>::Max();
 };

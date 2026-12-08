@@ -335,3 +335,5 @@ private:
 
 FAnimInstanceProxy* URainStrikeLayer::CreateAnimInstanceProxy() { return new FRainStrikeProxy(this); }
 void URainStrikeLayer::DestroyAnimInstanceProxy(FAnimInstanceProxy* Proxy) { delete Proxy; }
+
+#include "RainAvatarPose.inl"

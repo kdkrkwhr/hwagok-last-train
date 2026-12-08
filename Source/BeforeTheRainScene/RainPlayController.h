@@ -7,6 +7,9 @@
 #include "RainPlayController.generated.h"
 
 class ARainActionCharacter;
+class ACameraActor;
+class SButton;
+class SWidget;
 class ARainLastTrainPrologue;
 class ARainDialogueGameMode;
 class UBoxComponent;
@@ -112,6 +115,15 @@ private:
     UPROPERTY(Transient) TObjectPtr<ARainDialogueGameMode> Hub;
     UPROPERTY(Transient) TObjectPtr<ARainLastTrainPrologue> LastTrainOpening;
     bool StartLastTrainOpening();
+    bool ShowAvatarSelection();
+    void CloseAvatarSelection();
+    UPROPERTY(Transient) TObjectPtr<ACameraActor> AvatarPreviewCamera;
+    TSharedPtr<SWidget> AvatarSelection;
+    TSharedPtr<SButton> AvatarMaleButton, AvatarFemaleButton, AvatarStartButton;
+    bool bAvatarMale=false;
+#if WITH_EDITOR
+    void RunAvatarSelectionQA(bool bMale);
+#endif
     void StartCourtyardPlay();
     UPROPERTY(Transient) TObjectPtr<AActor> HubLens;
     UPROPERTY(Transient) TObjectPtr<AActor> CourtyardStart;

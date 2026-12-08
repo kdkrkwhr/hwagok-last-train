@@ -140,9 +140,21 @@ void ARainPlayController::ConnectHub(ARainDialogueGameMode* Mode, AActor* Camera
                 if (!Quest->Build()) Quest->Destroy();
         }
     }
+#if WITH_EDITOR
+    FString AvatarTrial;
+    if (FParse::Value(Args,TEXT("RainAvatarQA="),AvatarTrial))
+        GetWorldTimerManager().SetTimerForNextTick(FTimerDelegate::CreateWeakLambda(this,[this,AvatarTrial]
+        {
+            RunAvatarSelectionQA(AvatarTrial.Equals(TEXT("male"),ESearchCase::IgnoreCase));
+        }));
+#endif
     const bool bExistingQA=FParse::Param(Args,TEXT("RainRpgQA")) ||
         FParse::Param(Args,TEXT("RainRpgJourneyQA")) || FParse::Param(Args,TEXT("RainSkipOpening"));
-    if (!(bRpgFlow && !bExistingQA && StartLastTrainOpening()))
+    FString RecordingDirectory;
+    const bool bOpeningTrial=FParse::Param(Args,TEXT("RainOpeningQA")) ||
+        FParse::Param(Args,TEXT("RainOpeningSkipQA")) || FParse::Value(Args,TEXT("RainOpeningRecord="),RecordingDirectory);
+    if (!bRpgFlow || bExistingQA ||
+        !((!bOpeningTrial && ShowAvatarSelection()) || StartLastTrainOpening()))
         StartCourtyardPlay();
 #if WITH_EDITOR
     if (FParse::Param(Args,TEXT("RainOpeningQA")) || FParse::Param(Args,TEXT("RainOpeningSkipQA")))
@@ -619,7 +631,10 @@ void ARainPlayController::SkillPressed()
 
 void ARainPlayController::EndPlay(const EEndPlayReason::Type Reason)
 {
+    if (AvatarSelection) CloseAvatarSelection();
     if (IsValid(LastTrainOpening)) LastTrainOpening->Destroy();
     for (const auto& Member : PartyPawns) if (IsValid(Member)) Member->Destroy();
     Super::EndPlay(Reason);
 }
+
+#include "RainAvatarSelection.inl"

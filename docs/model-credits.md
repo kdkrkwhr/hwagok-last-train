@@ -12,3 +12,5 @@
 | Dan – Enigmatic Watcher (High Quality Ver.) | Sam Naot / Wandering Note Project | [Sketchfab](https://sketchfab.com/3d-models/dan-enigmatic-watcher-high-quality-ver-e4c73e5f682b4ae5bf149dc37a78ce2d) |
 | Eric Rigged 001 – Rigged 3D Business Man | Renderpeople | [Sketchfab](https://sketchfab.com/3d-models/eric-rigged-001-rigged-3d-business-man-a46bc9f67aaa415bb4f3241eef900e7f) |
 | Asian Guy | thuberchs | [Sketchfab](https://sketchfab.com/3d-models/asian-guy-030fa3fd4bba4139969665b610fa451a) |
+
+시작 화면의 남자 외형에는 ddd의 **Talk-japanese-man** 모델을 사용하며, 기존 플레이어 애니메이션을 적용하도록 골격 자세를 변환했습니다.

@@ -1,5 +1,8 @@
 #include "RainFriendLooks.h"
 #include "CasualHeroine.h"
+#include "Animation/AnimSequence.h"
+#include "Animation/AnimSingleNodeInstance.h"
+#include "Engine/SkeletalMesh.h"
 #include "Components/MeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -9,6 +12,8 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "GameFramework/Actor.h"
 #include "Misc/ConfigCacheIni.h"
+#include "Misc/PackageName.h"
+#include "UObject/Package.h"
 
 namespace RainFriendLooks
 {
@@ -42,6 +47,39 @@ const FLook Looks[] = {
     { TEXT("Captain"), TEXT("CC8D42"), EProp::ClassArt, {1.14,1.15,1.02}, 3 },
 };
 
+// Stance is separate from the interaction anchor. Static scans can turn,
+// but only characters with an imported sequence get a different body pose.
+struct FStance
+{
+    float Yaw;
+    float PosePhase;
+};
+const FStance Stances[] = {
+    {-11.f,.23f}, {12.f,0.f}, {-9.f,0.f}, {8.f,.32f}, {11.f,0.f},
+    {-9.f,0.f}, {-12.f,.68f}, {5.f,0.f}, {11.f,.58f}, {-8.f,0.f},
+    {7.f,0.f}, {-13.f,.31f}, {-8.f,0.f}, {10.f,.44f}, {0.f,0.f}
+};
+static_assert(UE_ARRAY_COUNT(Stances)==UE_ARRAY_COUNT(Looks));
+
+bool ApplyImportedStance(AActor& Model,const FStance& Stance)
+{
+    if (Stance.PosePhase<=0.f) return false;
+    auto* Mesh=Model.FindComponentByClass<USkeletalMeshComponent>();
+    const auto* Body=Mesh ? Mesh->GetSkeletalMeshAsset() : nullptr;
+    if (!Body) return false;
+    const FString Base=Body->GetName();
+    const FString Path=FPackageName::GetLongPackagePath(Body->GetOutermost()->GetName())
+        / (Base+TEXT("_Anim.")+Base+TEXT("_Anim"));
+    auto* Sequence=LoadObject<UAnimSequence>(nullptr,*Path);
+    if (!Sequence || Sequence->GetPlayLength()<=KINDA_SMALL_NUMBER) return false;
+    Mesh->PlayAnimation(Sequence,false);
+    auto* Node=Mesh->GetSingleNodeInstance();
+    if (!Node) return false;
+    Node->SetPlaying(false);
+    Mesh->SetPosition(Sequence->GetPlayLength()*Stance.PosePhase,false);
+    Mesh->RefreshBoneTransforms();
+    return true;
+}
 const TCHAR* PortraitPath(int32 Variant)
 {
     switch (Variant)
@@ -132,7 +170,7 @@ bool AddProps(AActor& Anchor, const FLook& Look)
         Piece->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         Piece->SetGenerateOverlapEvents(false);
         Piece->SetStaticMesh(Shape);
-        Piece->SetRelativeLocationAndRotation(FVector(Point.X,Point.Y,Point.Z*Look.Silhouette.Z),Angle);
+        Piece->SetRelativeLocationAndRotation(Point,Angle);
         Piece->SetRelativeScale3D(Cm / 100.);
         if (auto* Mat=UMaterialInstanceDynamic::Create(Shapes.Base,Piece))
         {
@@ -144,123 +182,149 @@ bool AddProps(AActor& Anchor, const FLook& Look)
     };
     const auto Box=[&](FVector P,FVector Cm,FLinearColor Color){Part(Shapes.Box,P,Cm,Color);};
     const auto Tube=[&](FVector P,FVector Cm,FLinearColor Color){Part(Shapes.Tube,P,Cm,Color);};
-    // Use mounted costume pieces and hand/side props, not a second skin mesh.
-    // Positions are in the same forward-facing frame as the interaction anchor.
+    // A rigid scan cannot take a convincing grip. Give each prop a visible
+    // contact with the floor, a box or an easel. Keep the aisle side clear.
     const FLinearColor Chalk(.72f,.66f,.56f,1.f);
     const FLinearColor Reflective(.73f,.65f,.22f,1.f);
-    const auto Folder=[&](FVector P,FLinearColor Cover)
+    const double Side=(Look.Prop==EProp::Camera || Look.Prop==EProp::Practicum || Look.Prop==EProp::Receipts) ? -1. : 1.;
+    const FVector Spot(9,Side*41,0);
+    const auto Bag=[&](FVector Floor,FVector Size,FLinearColor Color)
     {
-        Box(P,{6,22,30},Cover);
-        Box(P+FVector(3,1,1),{.8,17,23},Paper);
-        Box(P+FVector(4,1,10),{1.0,11,2},Ink);
+        const FVector Center=Floor+FVector(0,0,Size.Z*.5);
+        Box(Center,Size,Color);
+        Box(Center+FVector(Size.X*.51,0,2),{1.4,Size.Y*.86,3},Ink);
+        Box(Center+FVector(0,0,Size.Z*.5+1.5),{3,Size.Y*.42,3},Metal);
     };
-    const auto Bag=[&](FVector P,FVector Size,FLinearColor Color)
+    const auto Case=[&](FVector Floor,double Height,FLinearColor Color)
     {
-        Box(P,Size,Color);
-        Box(P+FVector(Size.X*.51,0,3),{2,Size.Y*.86,5},Ink);
-        Box(P+FVector(0,0,Size.Z*.5+3),{4,Size.Y*.44,5},Metal);
+        Box(Floor+FVector(0,0,Height*.5),{29,30,Height},Color);
+        Box(Floor+FVector(0,0,Height-1.5),{30,31,3},Ink);
+        Box(Floor+FVector(15,0,Height*.63),{1,12,3},Metal);
+        Box(Floor+FVector(0,0,2),{30,31,4},Ink);
+        return Floor+FVector(0,0,Height);
     };
-    const auto Apron=[&](float Waist,FLinearColor Color)
+    const auto Pages=[&](FVector Surface,FLinearColor Cover)
     {
-        // A close-fitting half apron avoids long, unattached shoulder pieces
-        // across the different outfit rigs and proportions.
-        Part(Shapes.Box,{Waist,0,76},{1.4,27,25},Color,FRotator(6,0,0));
-        Box({Waist+.9,0,78},{.8,11,8},Ink);
-        Box({Waist,0,89},{2,29,3},Color);
+        Box(Surface+FVector(0,0,1.2),{19,23,2.4},Cover);
+        Box(Surface+FVector(1,0,2.9),{16,20,1},Paper);
+        Box(Surface+FVector(4,0,3.5),{.9,12,.4},Ink);
     };
     switch (Look.Prop)
     {
     case EProp::PlanTube:
-        Part(Shapes.Tube,{8,32,76},{11,11,65},Accent,FRotator(0,0,-13));
-        Tube({8,25,108},{12,12,6},Ink);
-        Box({18,9,102},{3,15,13},Accent);
-        Tube({8,37,48},{12,12,4},Ink);
+    {
+        const FVector Top=Case(Spot,23,Ink);
+        Tube(Top+FVector(0,0,28),{10,10,56},Accent);
+        Tube(Top+FVector(0,0,57),{11,11,2},Ink);
+        Tube(Top+FVector(0,0,9),{10.5,10.5,4},Metal);
         break;
+    }
     case EProp::Trainer:
-        Bag({14,48,14},{26,36,27},Accent);
-        Box({28,47,18},{2,15,4},Metal);
-
-
-        Tube({22,0,119},{8,8,3},Ink);
-        Box({24,0,119},{1,5,3},Lens);
+    {
+        Bag(Spot,{26,35,25},Accent);
+        Tube(Spot+FVector(12,21,11),{7,7,22},Lens);
+        Tube(Spot+FVector(12,21,23),{7.5,7.5,2},Metal);
+        Box(Spot+FVector(14,0,17),{1,12,3},Reflective);
         break;
+    }
     case EProp::Catalog:
-        Bag({11,31,69},{11,27,32},Accent);
-        Folder({22,28,89},Ink);
-        Box({27,29,92},{1,9,2},Reflective);
+        Pages(Case(Spot,37,Accent),Ink);
         break;
     case EProp::Laptop:
-        Bag({8,32,86},{10,29,33},Ink);
-        Box({14,34,92},{1,12,3},Accent);
-        Box({15,28,92},{1,2,2},Lens);
+    {
+        const FVector Top=Case(Spot,38,Ink);
+        Box(Top+FVector(0,0,1),{22,25,2},Accent);
+        Box(Top+FVector(-10,0,9),{2,24,16},Ink);
+        Box(Top+FVector(-8.8,0,9.5),{.5,21,12},Lens);
         break;
+    }
     case EProp::Cargo:
-        Bag({16,41,19},{33,35,36},Accent);
-        Box({34,38,26},{1,16,13},Chalk);
-        Box({35,38,28},{1,10,2},Ink);
-        Box({33,48,16},{1,9,3},Reflective);
-        Box({33,32,16},{1,9,3},Reflective);
+    {
+        const FVector Top=Case(Spot,27,Accent);
+        Pages(Top,Ink);
+        Box(Spot+FVector(15.2,0,14),{1,13,8},Chalk);
+        Box(Spot+FVector(15.8,0,15),{.4,9,1},Ink);
         break;
+    }
     case EProp::FitKit:
-        Bag({14,44,13},{36,24,25},Accent);
-        Box({24,44,29},{21,16,3},Chalk);
-        Box({21,23,93},{7,8,8},Reflective);
-        Box({19,0,91},{2,32,4},Ink);
+    {
+        Bag(Spot,{33,28,24},Accent);
+        Box(Spot+FVector(4,8,25.2),{21,10,2.4},Chalk);
+        Box(Spot+FVector(9,-8,25.6),{11,7,3.2},Reflective);
+        Box(Spot+FVector(0,-8,25.2),{7,3,2.4},Metal);
         break;
+    }
     case EProp::Camera:
-        Box({23,17,112},{12,22,16},Ink);
-        Part(Shapes.Tube,{31,17,113},{15,15,12},Lens,FRotator(90,0,0));
-        Box({23,22,121},{7,7,4},Accent);
-        Box({21,26,107},{2,5,4},Metal);
+    {
+        const FVector Top=Case(Spot,44,Ink);
+        Box(Top+FVector(0,0,7),{14,21,14},Accent);
+        Part(Shapes.Tube,Top+FVector(9,0,7),{10,10,5},Lens,FRotator(90,0,0));
+        Box(Top+FVector(-3,6,14.7),{5,5,1.4},Metal);
         break;
+    }
     case EProp::Pizza:
-        Apron(15,Accent);
-        Bag({18,42,19},{35,42,36},Accent);
-        Box({21,42,40},{30,31,5},Paper);
-        Box({35,42,40},{2,24,2},Ink);
+    {
+        const FVector Top=Case(Spot,24,Accent);
+        Box(Top+FVector(0,0,2),{29,30,4},Paper);
+        Box(Top+FVector(0,0,6),{28,29,4},Paper);
+        Box(Top+FVector(7,0,8.3),{4,13,.6},Ink);
         break;
+    }
     case EProp::Keys:
-        Apron(15,Accent);
-        Bag({13,24,77},{9,14,17},Ink);
-        Part(Shapes.Tube,{24,20,79},{8,8,1.3},Metal,FRotator(90,0,0));
-        Box({24,17,73},{2,2,9},Reflective);
-        Box({24,23,71},{2,2,12},Metal);
+    {
+        const FVector Top=Case(Spot,42,Accent);
+        Box(Top+FVector(0,0,1.1),{21,25,2.2},Paper);
+        Tube(Top+FVector(4,2,3.3),{5,5,2.2},Metal);
+        Box(Top+FVector(-3,2,3.3),{11,2,2.2},Reflective);
+        Box(Top+FVector(-7,3.5,3.3),{2,3,2.2},Metal);
         break;
+    }
     case EProp::Commute:
-        Bag({10,37,62},{12,28,33},Ink);
-        Box({21,2,115},{2,9,12},Chalk);
-        Box({23,2,116},{.8,5,2},Accent);
+    {
+        Bag(Spot,{15,27,35},Ink);
+        Box(Spot+FVector(8,0,23),{1,10,7},Chalk);
+        Box(Spot+FVector(8.8,0,23),{.4,7,1.4},Accent);
+        Box(Spot+FVector(0,0,40),{4,12,4},Metal);
         break;
+    }
     case EProp::PhotoTote:
-        Bag({12,27,76},{13,26,30},Accent);
-        Box({21,25,87},{1,12,8},Lens);
+    {
+        const FVector Top=Case(Spot,38,Accent);
+        Box(Top+FVector(0,0,.9),{17,22,1.8},Chalk);
+        Box(Top+FVector(1,0,1.95),{13,17,.3},Lens);
+        Box(Top+FVector(4,0,2.2),{2,12,.3},Reflective);
         break;
+    }
     case EProp::Practicum:
-        Bag({-13,2,102},{13,28,34},Accent);
-
-
-        Folder({16,21,94},Accent);
+        Pages(Case(Spot,36,Accent),Chalk);
         break;
     case EProp::FlashBook:
-        Folder({15,24,84},Accent);
-        Box({20,26,91},{1,13,3},Accent);
-        Box({12,-15,96},{4,10,9},Accent);
+    {
+        const FVector Top=Case(Spot,42,Ink);
+        Pages(Top,Accent);
+        Box(Top+FVector(0,-5,3.6),{11,.8,.5},Accent);
+        Box(Top+FVector(0,5,3.6),{11,.8,.5},Lens);
         break;
+    }
     case EProp::Receipts:
-        Folder({16,20,92},Accent);
-        Box({20,19,99},{1,9,24},Chalk);
-        Box({21,19,104},{.7,6,1},Ink);
-        Box({21,19,100},{.7,6,1},Ink);
+    {
+        const FVector Top=Case(Spot,40,Accent);
+        Pages(Top,Ink);
+        Box(Top+FVector(2,4,3.7),{12,6,.5},Chalk);
+        Box(Top+FVector(1,4,4.05),{.8,4,.2},Ink);
         break;
+    }
     case EProp::ClassArt:
-        Apron(16,Accent);
-        Folder({15,27,84},Accent);
-        // Three colored marks and an extra window drawn on the station card.
-        Box({20,23,87},{1,4,6},Reflective);
-        Box({20,29,87},{1,4,6},Lens);
-        Box({20,33,87},{1,3,6},Accent);
-        Box({20,35,94},{1,3,5},Ink);
+    {
+        const FVector Top=Case(Spot,51,Accent);
+        Box(Top+FVector(-7,0,10),{3,24,20},Paper);
+        Box(Top+FVector(-5.3,0,10),{.4,20,16},Chalk);
+        Box(Top+FVector(-4.9,-6,11),{.3,4,5},Reflective);
+        Box(Top+FVector(-4.9,0,11),{.3,4,5},Lens);
+        Box(Top+FVector(-4.9,6,11),{.3,4,5},Accent);
+        Box(Top+FVector(-4.8,7,15),{.3,3,4},Ink);
         break;
+    }
     }
     if (Parts<4) return false;
     Anchor.Tags.Add(TEXT("RainStoryCostume"));
@@ -293,12 +357,15 @@ bool Dress(UWorld& World, AActor& Anchor, int32 Index, float FaceYaw)
     Params.ObjectFlags=RF_Transient;
     Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
     // The gallery models were authored to face the gallery camera (-X).
-    const float ModelYaw=FRotator::NormalizeAxis(FaceYaw+180.f+GalleryYaw);
+    const FStance& Stance=Stances[Index];
+    const float LookYaw=FaceYaw+Stance.Yaw;
+    const float ModelYaw=FRotator::NormalizeAxis(LookYaw+180.f+GalleryYaw);
     AActor* Model=World.SpawnActor<AActor>(Class,Anchor.GetActorLocation(),FRotator(0,ModelYaw,0),Params);
     if (!Model) return false;
     Model->SetActorEnableCollision(false);
     Model->AttachToActor(&Anchor,FAttachmentTransformRules::KeepWorldTransform);
     Model->SetActorScale3D(Look.Silhouette);
+    const TCHAR* StanceKind=TEXT("static");
     if (Look.Portrait)
     {
         auto* Portrait=Cast<ACasualHeroine>(Model);
@@ -307,14 +374,26 @@ bool Dress(UWorld& World, AActor& Anchor, int32 Index, float FaceYaw)
             Model->Destroy();
             return false;
         }
+        StanceKind=TEXT("modular-idle");
         Model->Tags.Add(TEXT("RainNpcPortrait"));
         const auto* Body=Portrait->GetSkeletalMeshComponent();
         if (Body->DoesSocketExist(TEXT("PortraitEye_L")) && Body->DoesSocketExist(TEXT("PortraitEye_R")))
         {
             const FVector Delta=Body->GetSocketLocation(TEXT("PortraitEye_R"))-Body->GetSocketLocation(TEXT("PortraitEye_L"));
-            const float Correction=FRotator::NormalizeAxis(FaceYaw-FMath::RadiansToDegrees(FMath::Atan2(-Delta.X,Delta.Y)));
+            const float Correction=FRotator::NormalizeAxis(LookYaw-FMath::RadiansToDegrees(FMath::Atan2(-Delta.X,Delta.Y)));
             Model->SetActorRotation(FRotator(0,FRotator::NormalizeAxis(ModelYaw+Correction),0));
         }
+    }
+    else
+    {
+        const auto* Skeletal=Model->FindComponentByClass<USkeletalMeshComponent>();
+        if (Skeletal && Skeletal->GetSkeletalMeshAsset()) StanceKind=TEXT("imported-default");
+        if (ApplyImportedStance(*Model,Stance))
+        {
+            StanceKind=TEXT("imported-keyframe");
+            Model->Tags.Add(TEXT("RainAuthoredStance"));
+        }
+        if (!Skeletal || !Skeletal->GetSkeletalMeshAsset()) Model->Tags.Add(TEXT("RainStaticStance"));
     }
     if (Index>=10) Model->Tags.Add(TEXT("RainEverydayWardrobe"));
     TInlineComponentArray<UMeshComponent*> Parts;
@@ -327,6 +406,10 @@ bool Dress(UWorld& World, AActor& Anchor, int32 Index, float FaceYaw)
         Model->Destroy();
         return false;
     }
+    Anchor.Tags.Add(TEXT("RainNpcStance"));
+    UE_LOG(LogTemp,Display,TEXT("RAIN_NPC_STANCE scene=%s index=%02d kind=%s yaw=%.1f phase=%.2f"),
+        Anchor.ActorHasTag(TEXT("RainNeighborhoodFriend")) ? TEXT("courtyard") : TEXT("opening"),
+        Index+1,StanceKind,Stance.Yaw,Stance.PosePhase);
     return true;
 }
 }
