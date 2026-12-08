@@ -1,0 +1,44 @@
+[
+  {
+    "pose": "FOREHAND",
+    "duration_scale": 1.00, "damage_scale": 1.00, "reach_scale": 0.86,
+    "radius": 30, "sweep_degrees": -110, "advance": 18,
+    "active_start": 0.19, "active_end": 0.50, "queue_start": 0.35, "queue_end": 0.94
+  },
+  {
+    "pose": "BACKHAND",
+    "duration_scale": 1.09, "damage_scale": 1.18, "reach_scale": 0.95,
+    "radius": 34, "sweep_degrees": 145, "advance": 24,
+    "active_start": 0.20, "active_end": 0.54, "queue_start": 0.37, "queue_end": 0.94
+  },
+  {
+    "pose": "OVERHEAD",
+    "duration_scale": 1.42, "damage_scale": 1.68, "reach_scale": 1.04,
+    "radius": 39, "sweep_degrees": -26, "advance": 38,
+    "active_start": 0.37, "active_end": 0.57
+  },
+  {
+    "pose": "ARC_SLASH",
+    "duration_scale": 1.75, "damage_scale": 2.45, "reach_scale": 1.44,
+    "radius": 40, "sweep_degrees": -248, "advance": 32,
+    "active_start": 0.22, "active_end": 0.63
+  },
+  {
+    "pose": "DASH_STRIKE",
+    "duration_scale": 1.60, "damage_scale": 2.30, "reach_scale": 0.38,
+    "radius": 44, "sweep_degrees": 0, "advance": 350,
+    "active_start": 0.17, "active_end": 0.63
+  },
+  {
+    "pose": "GROUND_IMPACT",
+    "duration_scale": 2.20, "damage_scale": 2.15, "reach_scale": 1.54,
+    "radius": 45, "sweep_degrees": 360, "advance": 0,
+    "active_start": 0.36, "active_end": 0.71
+  },
+  {
+    "pose": "PROJECTILE",
+    "duration_scale": 1.32, "damage_scale": 2.55, "reach_scale": 6.2,
+    "radius": 18, "sweep_degrees": 0, "advance": 0,
+    "active_start": 0.33, "active_end": 0.53
+  }
+]

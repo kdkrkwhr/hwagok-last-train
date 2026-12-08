@@ -1,0 +1,19 @@
+# Do not publish local data, build outputs, or unaudited assets.
+Content/
+Saved/
+Binaries/
+Build/
+Builds/
+Intermediate/
+DerivedDataCache/
+.vs/
+*.sln
+*.suo
+*.pdb
+*.uasset
+*.umap
+*.fbx
+*.glb
+*.local.*
+.env
+.env.*

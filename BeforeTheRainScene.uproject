@@ -1,0 +1,29 @@
+{
+    "FileVersion":  3,
+    "EngineAssociation":  "5.8",
+    "Plugins":  [
+                    {
+                        "Name":  "HairStrands",
+                        "Enabled":  true
+                    },
+                    {
+                        "Name":  "MetaHumanCharacter",
+                        "Enabled":  true
+                    },
+                    {
+                        "Name":  "PythonScriptPlugin",
+                        "Enabled":  true
+                    },
+                    {
+                        "Name":  "EditorScriptingUtilities",
+                        "Enabled":  true
+                    }
+                ],
+    "Modules":  [
+                    {
+                        "Name":  "BeforeTheRainScene",
+                        "Type":  "Runtime",
+                        "LoadingPhase":  "Default"
+                    }
+                ]
+}
