@@ -95,7 +95,7 @@ void ARainPlayController::RunRpgQA()
         GetWorldTimerManager().SetTimer(Shot, FTimerDelegate::CreateWeakLambda(this, [this]
         {
             FriendLineUntil=GetWorld()->GetTimeSeconds()+5.f;
-            FScreenshotRequest::RequestScreenshot(TEXT("Hwagok-NPC-Conversation"), true, false, false, FIntRect(), true);
+            FScreenshotRequest::RequestScreenshot(TEXT("Hwagok-NPC-Names"), true, false, false, FIntRect(), true);
             FTimerHandle Exit;
             GetWorldTimerManager().SetTimer(Exit, FTimerDelegate::CreateWeakLambda(this, []
             {

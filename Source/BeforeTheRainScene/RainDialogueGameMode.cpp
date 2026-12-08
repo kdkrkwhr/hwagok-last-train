@@ -4,6 +4,7 @@
 #include "RainCombatHUD.h"
 #include "CasualHeroine.h"
 #include "RainPlayController.h"
+#include "RainFriends.h"
 #include "RainParty.h"
 #include "RainEncounterJournal.h"
 #include "RainStationEncounter.h"
@@ -488,6 +489,7 @@ void ARainDialogueGameMode::BuildDialogue()
             }
         }
         TravelHint=SNew(SOverlay)
+            + SOverlay::Slot() [ RainFriends::MakeNameOverlay(PC) ]
             + SOverlay::Slot().VAlign(VAlign_Bottom).HAlign(HAlign_Center).Padding(14)
             [
                 SNew(SBorder).BorderImage(&Panel).Padding(FMargin(12,6))

@@ -2,6 +2,8 @@
 #include "CoreMinimal.h"
 
 class AActor;
+class ARainPlayController;
+class SWidget;
 class APawn;
 class UWorld;
 
@@ -13,4 +15,5 @@ namespace RainFriends
     int32 Nearby(const APawn& Player);
     FText Name(int32 Index);
     FText Line(int32 Index);
+    TSharedRef<SWidget> MakeNameOverlay(ARainPlayController* Controller);
 }
