@@ -1,3 +1,4 @@
+#include "RainExplorationUi.h"
 
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
@@ -92,23 +93,38 @@ bool ARainPlayController::ShowAvatarSelection()
     Hub->SetInterfaceMode(EGamePlayMode::ActionCombat);
     SetViewTarget(AvatarPreviewCamera);
 
-    const FLinearColor Paper(.94f,.96f,.95f), Mint(.56f,.92f,.86f), Muted(.66f,.75f,.77f);
-    const FLinearColor Dim(.075f,.11f,.13f), Selected(.20f,.38f,.38f);
-    auto MakeChoice=[this,Paper,Mint,Muted,Dim,Selected](bool bMale,FText Label,FText Index,bool bEnabled)
+    using namespace RainExplorationUi;
+    static const FButtonStyle Choice=FButtonStyle()
+        .SetNormal(Panel).SetHovered(FocusedNameplate).SetPressed(Resume)
+        .SetNormalPadding(FMargin(0)).SetPressedPadding(FMargin(0));
+    static const FButtonStyle Checked=FButtonStyle()
+        .SetNormal(Resume).SetHovered(FocusedNameplate).SetPressed(Panel)
+        .SetNormalPadding(FMargin(0)).SetPressedPadding(FMargin(0));
+    static const FButtonStyle Primary=FButtonStyle()
+        .SetNormal(FSlateRoundedBoxBrush(FLinearColor(.37f,.78f,.68f),8.f))
+        .SetHovered(FSlateRoundedBoxBrush(FLinearColor(.54f,.91f,.80f),8.f))
+        .SetPressed(FSlateRoundedBoxBrush(FLinearColor(.24f,.64f,.54f),8.f))
+        .SetNormalPadding(FMargin(0)).SetPressedPadding(FMargin(0));
+    auto MakeChoice=[this](bool bMale,FText Label,FText Index,bool bEnabled)
     {
         return SNew(SButton)
             .IsEnabled(bEnabled)
-            .ButtonColorAndOpacity_Lambda([this,bMale,Dim,Selected] {return bAvatarMale==bMale ? Selected : Dim;})
+            .ButtonStyle(&Choice)
             .ContentPadding(FMargin(18,13))
             .OnClicked_Lambda([this,bMale] {
                 if (AvatarSelection && PartyPawns.IsValidIndex(0) && IsValid(PartyPawns[0]) &&
-                    PartyPawns[0]->SelectMaleLook(bMale)) bAvatarMale=bMale;
+                    PartyPawns[0]->SelectMaleLook(bMale))
+                {
+                    bAvatarMale=bMale;
+                    AvatarMaleButton->SetButtonStyle(bMale ? &Checked : &Choice);
+                    AvatarFemaleButton->SetButtonStyle(bMale ? &Choice : &Checked);
+                }
                 return FReply::Handled();
             })
             [
                 SNew(SHorizontalBox)
                 + SHorizontalBox::Slot().AutoWidth().Padding(0,0,16,0)
-                [ SNew(STextBlock).Text(Index).ColorAndOpacity(Mint).Font(FCoreStyle::GetDefaultFontStyle("Bold",13)) ]
+                [ SNew(STextBlock).Text(Index).ColorAndOpacity(Accent).Font(FCoreStyle::GetDefaultFontStyle("Bold",13)) ]
                 + SHorizontalBox::Slot().FillWidth(1)
                 [ SNew(STextBlock).Text(Label).ColorAndOpacity(Paper).Font(FCoreStyle::GetDefaultFontStyle("Bold",17)) ]
                 + SHorizontalBox::Slot().AutoWidth()
@@ -118,7 +134,9 @@ bool ARainPlayController::ShowAvatarSelection()
     };
     AvatarMaleButton=MakeChoice(true,LOCTEXT("Male","남자 캐릭터"),FText::FromString(TEXT("01")),bMaleAvailable);
     AvatarFemaleButton=MakeChoice(false,LOCTEXT("Female","여자 캐릭터"),FText::FromString(TEXT("02")),true);
-    AvatarStartButton=SNew(SButton).ButtonColorAndOpacity(FLinearColor(.31f,.63f,.56f)).HAlign(HAlign_Center)
+    AvatarMaleButton->SetButtonStyle(bAvatarMale ? &Checked : &Choice);
+    AvatarFemaleButton->SetButtonStyle(bAvatarMale ? &Choice : &Checked);
+    AvatarStartButton=SNew(SButton).ButtonStyle(&Primary).HAlign(HAlign_Center)
         .ContentPadding(FMargin(16,14)).OnClicked_Lambda([this] {
             if (AvatarSelection)
             {
@@ -127,7 +145,7 @@ bool ARainPlayController::ShowAvatarSelection()
             }
             return FReply::Handled();
         })
-        [SNew(STextBlock).Text(LOCTEXT("Start","막차 타러 가기")).Font(FCoreStyle::GetDefaultFontStyle("Bold",18)).ColorAndOpacity(Paper)];
+        [SNew(STextBlock).Text(LOCTEXT("Start","막차 타러 가기")).Font(FCoreStyle::GetDefaultFontStyle("Bold",18)).ColorAndOpacity(FLinearColor(.02f,.055f,.06f))];
     const auto* White=FCoreStyle::Get().GetBrush("WhiteBrush");
     AvatarSelection=SNew(SOverlay)
         + SOverlay::Slot()
@@ -140,7 +158,7 @@ bool ARainPlayController::ShowAvatarSelection()
                 [
                     SNew(SVerticalBox)
                     + SVerticalBox::Slot().AutoHeight().Padding(0,0,0,11)
-                    [ SNew(STextBlock).Text(LOCTEXT("Station","화곡역 막차  /  23:59")).ColorAndOpacity(Mint)
+                    [ SNew(STextBlock).Text(LOCTEXT("Station","화곡역 막차  /  23:59")).ColorAndOpacity(Accent)
                         .Font(FCoreStyle::GetDefaultFontStyle("Bold",13)) ]
                     + SVerticalBox::Slot().AutoHeight().Padding(0,0,0,12)
                     [ SNew(STextBlock).Text(LOCTEXT("Pick","주인공 선택")).ColorAndOpacity(Paper)

@@ -6,6 +6,7 @@
 #include "RainPlayController.h"
 #include "RainFriends.h"
 #include "RainExitFourQuest.h"
+#include "RainExplorationUi.h"
 #include "RainParty.h"
 #include "RainEncounterJournal.h"
 #include "RainStationEncounter.h"
@@ -490,91 +491,140 @@ void ARainDialogueGameMode::BuildDialogue()
                 CombatHUD->SetVisibility(ESlateVisibility::Collapsed);
             }
         }
-        // Courtyard conversations have a legible two-tier card. Short prompts
-        // and loading status keep the compact hint style.
-        const auto SpeechPart=[PC](bool bBody)
-        {
-            FString Speaker, Body;
-            PC->GetStageTravelHint().ToString().Split(TEXT("\n"),&Speaker,&Body);
-            return FText::FromString(bBody ? MoveTemp(Body) : MoveTemp(Speaker));
+        using namespace RainExplorationUi;
+        const auto Speech=[PC](bool Body) {
+            FString Name, Line;
+            PC->GetStageTravelHint().ToString().Split(TEXT("\n"),&Name,&Line);
+            return FText::FromString(Body ? MoveTemp(Line) : MoveTemp(Name));
         };
-        const auto SpeechVisible=[SpeechPart]
-        {
-            return !SpeechPart(true).IsEmpty();
+        const auto Talking=[Speech] { return !Speech(true).IsEmpty(); };
+        const auto Hint=[PC] { return RainExplorationUi::Prompt(PC->GetStageTravelHint()); };
+        const auto Label=[](TAttribute<FText> Value,int32 Size,FLinearColor Color,bool Bold=false) {
+            return SNew(STextBlock).Text(Value).AutoWrapText(true)
+                .Font(FCoreStyle::GetDefaultFontStyle(Bold ? "Bold" : "Regular",Size))
+                .ColorAndOpacity(Color).LineHeightPercentage(1.15f);
         };
-        const auto DialogueWidth=[PC]
-        {
-            int32 W=0,H=0;
-            PC->GetViewportSize(W,H);
-            return FMath::Clamp(W*.68f,260.f,820.f);
+        const auto Guide=[&](const TCHAR* Input,FText Meaning) {
+            return SNew(SHorizontalBox)
+                + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0,0,12,0)
+                [ SNew(SBox).WidthOverride(140.f).HAlign(HAlign_Left) [ Keycap(FText::FromString(Input)) ] ]
+                + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)
+                [ Label(Meaning,15,Paper) ];
         };
-        static const FSlateRoundedBoxBrush NpcTalkPanel(FLinearColor(.016f,.028f,.037f,.96f),14.f);
         TravelHint=SNew(SOverlay)
             + SOverlay::Slot() [ RainFriends::MakeNameOverlay(PC) ]
-            + SOverlay::Slot().VAlign(VAlign_Top).HAlign(HAlign_Left).Padding(FMargin(22,24,12,0))
+            + SOverlay::Slot().VAlign(VAlign_Top).HAlign(HAlign_Left).Padding(FMargin(24,24,16,0))
             [
-                SNew(SBorder).BorderImage(&NpcTalkPanel).Padding(FMargin(15,10,15,11))
-                .Visibility_Lambda([PC] {return PC->IsRpgFlow() && PC->IsInCourtyard()
-                    && ARainExitFourQuest::Find(*PC->GetWorld()) ? EVisibility::HitTestInvisible : EVisibility::Collapsed;})
+                SNew(SBox).WidthOverride(318.f)
+                .Visibility_Lambda([PC] { return PC->IsRpgFlow() && PC->IsInCourtyard()
+                    && ARainExitFourQuest::Find(*PC->GetWorld()) ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
                 [
-                    SNew(SVerticalBox)
-                    + SVerticalBox::Slot().AutoHeight().Padding(0,0,0,5)
-                    [
-                        SNew(STextBlock).Text_Lambda([PC] {
-                            if (const auto* Quest=ARainExitFourQuest::Find(*PC->GetWorld())) return Quest->Title();
-                            return FText::GetEmpty();
-                        })
-                        .Font(FCoreStyle::GetDefaultFontStyle("Bold",19))
-                        .ColorAndOpacity(FLinearColor(.58f,.92f,.80f))
-                    ]
-                    + SVerticalBox::Slot().AutoHeight()
-                    [
-                        SNew(STextBlock).Text_Lambda([PC] {
-                            if (const auto* Quest=ARainExitFourQuest::Find(*PC->GetWorld())) return Quest->Objective();
-                            return FText::GetEmpty();
-                        }).Font(FCoreStyle::GetDefaultFontStyle("Regular",15)).WrapTextAt(310.f)
-                        .ColorAndOpacity(FLinearColor(.94f,.95f,.94f))
-                    ]
-                ]
-            ]
-            + SOverlay::Slot().VAlign(VAlign_Bottom).HAlign(HAlign_Center).Padding(14)
-            [
-                SNew(SBorder).BorderImage(&Panel).Padding(FMargin(12,6))
-                .Visibility_Lambda([SpeechVisible] {return SpeechVisible() ? EVisibility::Collapsed : EVisibility::HitTestInvisible;})
-                [ SNew(STextBlock).Text_Lambda([PC] {
-                    return PC->GetStageTravelHint();
-                }).Font(FCoreStyle::GetDefaultFontStyle("Bold",15)).ColorAndOpacity(FLinearColor(.96f,.91f,.84f)) ]
-            ]
-            + SOverlay::Slot().VAlign(VAlign_Bottom).HAlign(HAlign_Center).Padding(FMargin(12,0,12,22))
-            [
-                SNew(SBox).WidthOverride_Lambda([DialogueWidth]{return FOptionalSize(DialogueWidth());})
-                .Visibility_Lambda([SpeechVisible] {return SpeechVisible() ? EVisibility::HitTestInvisible : EVisibility::Collapsed;})
-                [
-                    SNew(SBorder).BorderImage(&NpcTalkPanel).Padding(FMargin(22,13,22,17))
+                    SNew(SBorder).BorderImage(&RainExplorationUi::Panel).Padding(FMargin(16,11,16,13))
                     [
                         SNew(SVerticalBox)
-                        + SVerticalBox::Slot().AutoHeight().Padding(0,0,0,7)
+                        + SVerticalBox::Slot().AutoHeight().Padding(0,0,0,5)
                         [
-                            SNew(STextBlock).Text_Lambda([SpeechPart]{return SpeechPart(false);})
-                            .Font(FCoreStyle::GetDefaultFontStyle("Bold",22)).AutoWrapText(true)
-                            .ColorAndOpacity(FLinearColor(.56f,.91f,.80f))
+                            Label(TAttribute<FText>::CreateLambda([PC] {
+                                const auto* Quest=ARainExitFourQuest::Find(*PC->GetWorld());
+                                return Quest && Quest->IsChapterEnded() ? LOCTEXT("ExploreRecord","진행 기록")
+                                    : LOCTEXT("ExploreObjective","현재 목표");
+                            }),12,Accent,true)
+                        ]
+                        + SVerticalBox::Slot().AutoHeight().Padding(0,0,0,4)
+                        [
+                            Label(TAttribute<FText>::CreateLambda([PC] {
+                                const auto* Quest=ARainExitFourQuest::Find(*PC->GetWorld());
+                                return Quest ? Quest->Title() : FText::GetEmpty();
+                            }),19,Paper,true)
                         ]
                         + SVerticalBox::Slot().AutoHeight()
                         [
-                            SNew(STextBlock).Text_Lambda([SpeechPart]{return SpeechPart(true);})
-                            .Font(FCoreStyle::GetDefaultFontStyle("Regular",26)).AutoWrapText(true)
-                            .ColorAndOpacity(FLinearColor(.96f,.97f,.97f))
+                            Label(TAttribute<FText>::CreateLambda([PC] {
+                                const auto* Quest=ARainExitFourQuest::Find(*PC->GetWorld());
+                                return Quest ? Quest->Objective() : FText::GetEmpty();
+                            }),15,Muted)
                         ]
                     ]
                 ]
-            ];
-        Menu=SNew(SOverlay)
-            + SOverlay::Slot().VAlign(VAlign_Center).HAlign(HAlign_Center)
+            ]
+            + SOverlay::Slot().VAlign(VAlign_Bottom).HAlign(HAlign_Center).Padding(FMargin(20,0,20,22))
             [
-                SNew(SBorder).BorderImage(&Panel).Padding(FMargin(24))
-                [ Button(LOCTEXT("CloseMenu","게임으로 돌아가기  (Esc)"),FOnClicked::CreateLambda([PC] {
-                    PC->ToggleMenu(); return FReply::Handled();
-                })) ]
+                SNew(SBorder).BorderImage(&RainExplorationUi::Panel).Padding(FMargin(11,6,14,6))
+                .Visibility_Lambda([Talking,Hint] { return Talking() || Hint().Body.IsEmpty()
+                    ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })
+                [
+                    SNew(SHorizontalBox)
+                    + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+                    [
+                        SNew(SBox).Padding(FMargin(0,0,10,0)).Visibility_Lambda([Hint] {
+                            return Hint().KeyLabel.IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible;
+                        })
+                        [ Keycap(LOCTEXT("InteractKey","F")) ]
+                    ]
+                    + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+                    [
+                        SNew(STextBlock).Text_Lambda([Hint] { return FText::FromString(Hint().Body); })
+                        .Font(FCoreStyle::GetDefaultFontStyle("Regular",16)).ColorAndOpacity(Paper).WrapTextAt(560.f)
+                    ]
+                ]
+            ]
+            + SOverlay::Slot().VAlign(VAlign_Bottom).HAlign(HAlign_Center).Padding(FMargin(16,0,16,26))
+            [
+                SNew(SBox).WidthOverride_Lambda([PC] {
+                    int32 W=0,H=0; PC->GetViewportSize(W,H);
+                    return FOptionalSize(FMath::Clamp(W*.70f,270.f,875.f));
+                }).Visibility_Lambda([Talking] { return Talking() ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+                [
+                    SNew(SBorder).BorderImage(&RainExplorationUi::Panel).Padding(FMargin(23,14,23,17))
+                    [
+                        SNew(SVerticalBox)
+                        + SVerticalBox::Slot().AutoHeight().Padding(0,0,0,7)
+                        [ Label(TAttribute<FText>::CreateLambda([Speech]{ return Speech(false); }),17,Accent,true) ]
+                        + SVerticalBox::Slot().AutoHeight()
+                        [ Label(TAttribute<FText>::CreateLambda([Speech]{ return Speech(true); }),23,Paper) ]
+                    ]
+                ]
+            ];
+        static const FButtonStyle ResumeStyle=FButtonStyle()
+            .SetNormal(Resume).SetHovered(FocusedNameplate).SetPressed(RainExplorationUi::Panel)
+            .SetNormalPadding(FMargin(0)).SetPressedPadding(FMargin(0));
+        Menu=SNew(SOverlay)
+            + SOverlay::Slot() [ SNew(SBorder).BorderImage(&Scrim) ]
+            + SOverlay::Slot().VAlign(VAlign_Center).HAlign(HAlign_Center).Padding(20)
+            [
+                SNew(SBox).WidthOverride(420.f)
+                [
+                    SNew(SBorder).BorderImage(&RainExplorationUi::Panel).Padding(FMargin(25,20,25,24))
+                    [
+                        SNew(SVerticalBox)
+                        + SVerticalBox::Slot().AutoHeight().Padding(0,0,0,6)
+                        [ Label(LOCTEXT("MenuSeries","화곡역 막차"),13,Accent,true) ]
+                        + SVerticalBox::Slot().AutoHeight().Padding(0,0,0,16)
+                        [ Label(LOCTEXT("MenuTitle","게임 메뉴"),29,Paper,true) ]
+                        + SVerticalBox::Slot().AutoHeight().Padding(0,0,0,10)
+                        [ Label(LOCTEXT("ControlsTitle","조작 방법"),14,Muted,true) ]
+                        + SVerticalBox::Slot().AutoHeight().Padding(0,0,0,7)
+                        [ Guide(TEXT("WASD / 마우스"),LOCTEXT("MenuMove","이동 / 시점")) ]
+                        + SVerticalBox::Slot().AutoHeight().Padding(0,0,0,7)
+                        [ Guide(TEXT("F"),LOCTEXT("MenuInteract","대화 · 조사")) ]
+                        + SVerticalBox::Slot().AutoHeight().Padding(0,0,0,7)
+                        [ Guide(TEXT("Space / Shift"),LOCTEXT("MenuJump","점프 / 회피")) ]
+                        + SVerticalBox::Slot().AutoHeight().Padding(0,0,0,19)
+                        [ Guide(TEXT("좌클릭 / E"),LOCTEXT("MenuCombat","공격 / 스킬")) ]
+                        + SVerticalBox::Slot().AutoHeight()
+                        [
+                            SNew(SButton).ButtonStyle(&ResumeStyle).ContentPadding(FMargin(13,8))
+                            .OnClicked_Lambda([PC] { PC->ToggleMenu(); return FReply::Handled(); }).HAlign(HAlign_Fill)
+                            [
+                                SNew(SHorizontalBox)
+                                + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)
+                                [ Label(LOCTEXT("ResumePlay","게임으로 돌아가기"),16,Paper,true) ]
+                                + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+                                [ Keycap(LOCTEXT("ResumeKey","Esc")) ]
+                            ]
+                        ]
+                    ]
+                ]
             ];
         TravelHint->SetVisibility(EVisibility::Collapsed);
         Menu->SetVisibility(EVisibility::Collapsed);

@@ -1,6 +1,9 @@
 #include "RainPlayController.h"
 #if WITH_EDITOR
 #include "EngineUtils.h"
+#include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
+#include "InputKeyEventArgs.h"
 #include "Engine/World.h"
 #include "RainStagePortal.h"
 #include "RainParty.h"
@@ -67,9 +70,8 @@ void ARainPlayController::RunRpgQA()
         if (!NPC->ActorHasTag(TEXT("RainStoryCostume")) ||
             (Index==14 && !RainFriends::Line(Index).ToString().Contains(TEXT("그림"))))
             return Finish(false,TEXT("each NPC needs a story costume, including the children's drawing clue"));
-        if (FParse::Param(FCommandLine::Get(),TEXT("RainPublicPreview")) &&
-            Display!=FString::Printf(TEXT("동네 친구 %02d"),Index+1))
-            return Finish(false,TEXT("public screenshots must use aliases"));
+        if (Display.StartsWith(TEXT("동네 친구")))
+            return Finish(false,TEXT("every build must use the canonical cast names"));
         Seen.Add(Display);
     }
     const FVector Stocky=BodyScales[0], Strong=BodyScales[1], Lean=BodyScales[7], TallBroad=BodyScales[9];
@@ -545,6 +547,47 @@ void ARainPlayController::RunRpgQA()
             return;
         }
         return Finish(true,TEXT("exit four: gate, unique clues, false window, walkable room, reward and return"));
+    }
+    if (FParse::Param(FCommandLine::Get(),TEXT("RainMenuCapture")))
+    {
+        GetWorldTimerManager().ClearTimer(DoorCutTimer);
+        GetWorldTimerManager().ClearTimer(DoorRevealTimer);
+        TravelDestination.Reset();
+        SetViewTarget(Member);
+        if (PlayerCameraManager)
+        {
+            PlayerCameraManager->SetManualCameraFade(0.f,FLinearColor::Black,false);
+            PlayerCameraManager->StopCameraFade();
+        }
+        if (!GEngine || !GEngine->GameViewport || !GEngine->GameViewport->Viewport)
+            return Finish(false,TEXT("keyboard regression requires an actual game viewport"));
+        const auto Escape=[this](EInputEvent Event) {
+            InputKey(FInputKeyEventArgs(GEngine->GameViewport->Viewport,FInputDeviceId::CreateFromInternalId(0),
+                EKeys::Escape,Event,FPlatformTime::Cycles64()));
+        };
+        FTimerHandle Open, ReleaseOpen, Shot, Close, ReleaseClose, Observe;
+        GetWorldTimerManager().SetTimer(Open,FTimerDelegate::CreateWeakLambda(this,[Escape]{
+            Escape(IE_Pressed);
+        }),.25f,false);
+        GetWorldTimerManager().SetTimer(ReleaseOpen,FTimerDelegate::CreateWeakLambda(this,[Escape]{
+            Escape(IE_Released);
+        }),.48f,false);
+        GetWorldTimerManager().SetTimer(Shot,FTimerDelegate::CreateWeakLambda(this,[this,Member,Finish]{
+            if (GetPlayMode()!=EGamePlayMode::UIMenu || !bShowMouseCursor || GetPawn()!=Member)
+                return Finish(false,TEXT("Escape must open the menu without replacing the pawn"));
+            FScreenshotRequest::RequestScreenshot(TEXT("Hwagok-Game-Menu"),true,false,false,FIntRect(),true);
+        }),.85f,false);
+        GetWorldTimerManager().SetTimer(Close,FTimerDelegate::CreateWeakLambda(this,[Escape]{
+            Escape(IE_Pressed);
+        }),1.35f,false);
+        GetWorldTimerManager().SetTimer(ReleaseClose,FTimerDelegate::CreateWeakLambda(this,[Escape]{
+            Escape(IE_Released);
+        }),1.57f,false);
+        GetWorldTimerManager().SetTimer(Observe,FTimerDelegate::CreateWeakLambda(this,[this,Member,Finish]{
+            const bool bResumed=GetPlayMode()==EGamePlayMode::ActionCombat && !bShowMouseCursor && GetPawn()==Member;
+            Finish(bResumed,TEXT("Escape opened the menu and resumed the same playable scene"));
+        }),1.9f,false);
+        return;
     }
     if (FParse::Param(FCommandLine::Get(), TEXT("RainFeatureCapture")))
     {

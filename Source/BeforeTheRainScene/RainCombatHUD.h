@@ -43,5 +43,6 @@ private:
     UTextBlock* PortalHint = nullptr;
     UProgressBar* Health = nullptr;
     UProgressBar* Stamina = nullptr;
+    bool bRpgLayoutApplied = false;
     float RefreshIn = 0.f;
 };

@@ -23,4 +23,4 @@
 
 1. NumPy와 Pillow가 있는 Python으로 `Scripts/make_kim_style.py <prepared-M01.glb> <project>/Saved/KimStyle/KimNightFit.glb`를 실행합니다.
 2. UnrealEditor-Cmd에서 프로젝트와 `-run=pythonscript -script=<project>/Scripts/import_kim_style.py -unattended`를 실행합니다.
-3. `-RainAvatarQA=male -RainMaleArmsQA -RainKimStyleQA -RainPublicPreview`로 전용 외형 선택·대기 자세·오프닝·이동을 확인합니다. 파생 에셋이 없는 설치는 기존 외형으로 돌아갑니다.
+3. `-RainAvatarQA=male -RainMaleArmsQA -RainKimStyleQA`로 전용 외형 선택·대기 자세·오프닝·이동을 확인합니다. 파생 에셋이 없는 설치는 기존 외형으로 돌아갑니다.

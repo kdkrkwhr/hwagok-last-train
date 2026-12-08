@@ -389,7 +389,7 @@ FText ARainExitFourQuest::TrackObjective() const
     if (bTrackCleared) return TrackVisitor.IsValid()
         ? LOCTEXT("BoardObjective","02번 차량의 문이 열린다. 노란 안전선 앞에서 F로 탑승하자.")
         : LOCTEXT("ReturnObjective","신호를 맞췄다. 0번 선로로 돌아가 막차에 타자.");
-    if (TrackVisitor.IsValid()) return LOCTEXT("SignalObjective","운행수첩 · 02번 차량 / 달(MOON) · 시계가 23:58로 돌아갈 때 신호를 맞추자.");
+    if (TrackVisitor.IsValid()) return LOCTEXT("SignalObjective","02번 차량 · 달(MOON)\n시계가 23:58로 돌아가면 신호를 맞추자.");
     return LOCTEXT("EnterObjective","운행수첩을 돌려줬다. 4번 통로에서 ‘00’ 표지의 문을 찾자.");
 }
 
@@ -408,7 +408,7 @@ FText ARainExitFourQuest::TrackHint(const APawn& Pawn) const
     }
     for (int32 I=0;I<3;++I)
         if (!bTrackCleared && Near(Pawn,TrackSpot(I),108.f))
-            return FText::Format(LOCTEXT("Try","{0}   ·   F 신호 확인"),FText::FromString(SignalIds[I]));
+            return FText::Format(LOCTEXT("Try","F · {0} 신호 확인"),FText::FromString(SignalIds[I]));
     return bTrackCleared ? LOCTEXT("AlongPlatform","02번 차량의 노란 안전선 쪽으로 가자.") :
         LOCTEXT("Walk","0번 선로 · 플랫폼 뒤편에서 신호반을 확인하자.");
 }

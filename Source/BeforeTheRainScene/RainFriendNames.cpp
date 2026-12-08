@@ -1,5 +1,6 @@
 #include "RainFriends.h"
 #include "RainFriendLooks.h"
+#include "RainExplorationUi.h"
 #include "RainPlayController.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
@@ -32,10 +33,8 @@ public:
                 [
                     SNew(SBorder)
                     .Visibility_Lambda([this,Index] { return bShown[Index]? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
-                    .BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
-                    .BorderBackgroundColor_Lambda([this,Index]
-                    {
-                        return Focus==Index ? FLinearColor(.03f,.19f,.16f,.98f) : FLinearColor(.018f,.023f,.033f,.89f);
+                    .BorderImage_Lambda([this,Index]() -> const FSlateBrush* {
+                        return Focus==Index ? &RainExplorationUi::FocusedNameplate : &RainExplorationUi::Nameplate;
                     })
                     .Padding(FMargin(9,4))
                     [
@@ -89,7 +88,7 @@ public:
         TArray<FVector2D,TInlineAllocator<8>> Kept;
         for (const FCandidate& Row : Candidates)
         {
-            if (Kept.Num()>=8) break;
+            if (Kept.Num()>=4) break;
             if (Kept.ContainsByPredicate([&Row](const FVector2D& Other)
                 { return FMath::Abs(Row.Point.X-Other.X)<91. && FMath::Abs(Row.Point.Y-Other.Y)<32.; })) continue;
             Points[Row.Index]=Row.Point;

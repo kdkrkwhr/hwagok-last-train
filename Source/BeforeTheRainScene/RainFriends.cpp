@@ -7,10 +7,6 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/Pawn.h"
-#include "Misc/FileHelper.h"
-#include "Misc/CommandLine.h"
-#include "Misc/Parse.h"
-#include "Misc/Paths.h"
 
 namespace RainFriends
 {
@@ -19,24 +15,25 @@ namespace
 const FName FriendTag(TEXT("RainNeighborhoodFriend"));
 FName IndexTag(int32 Index) { return FName(*FString::Printf(TEXT("RainFriend_%02d"), Index)); }
 
-const TArray<FString>& LocalNames()
-{
-    static const TArray<FString> Names = []
-    {
-        TArray<FString> Lines;
-        if (FParse::Param(FCommandLine::Get(), TEXT("RainPublicPreview"))) return Lines;
-        FFileHelper::LoadFileToStringArray(Lines, *(FPaths::ProjectSavedDir() / TEXT("RainFriends.local.txt")));
-        TSet<FString> Unique;
-        for (FString& Text : Lines)
-        {
-            Text.TrimStartAndEndInline();
-            if (Text.IsEmpty() || Text.Len()>24 || Unique.Contains(Text)) return TArray<FString>{};
-            Unique.Add(Text);
-        }
-        return Lines.Num()==Count ? MoveTemp(Lines) : TArray<FString>{};
-    }();
-    return Names;
-}
+// These are the fictional cast display names in every build.
+constexpr const TCHAR* CastNames[] = {
+    TEXT("서문강민"),
+    TEXT("손민재"),
+    TEXT("함준혁"),
+    TEXT("김동기"),
+    TEXT("정재규"),
+    TEXT("정현호"),
+    TEXT("김도영"),
+    TEXT("김동완"),
+    TEXT("이동주"),
+    TEXT("정주호"),
+    TEXT("정주린"),
+    TEXT("정주연"),
+    TEXT("이유라"),
+    TEXT("이승현"),
+    TEXT("박하얀"),
+};
+static_assert(UE_ARRAY_COUNT(CastNames)==Count);
 
 constexpr const TCHAR* MeshPath[2] = {
     TEXT("/Game/Sample/Demo/ThirdPersonTemplate/Characters/Mannequins/Meshes/SKM_Manny.SKM_Manny"),
@@ -52,9 +49,7 @@ const FVector2D Spots[Count] = {
 
 FText Name(int32 Index)
 {
-    const TArray<FString>& Names = LocalNames();
-    return Names.IsValidIndex(Index) ? FText::FromString(Names[Index])
-        : FText::FromString(FString::Printf(TEXT("동네 친구 %02d"), Index+1));
+    return Index>=0 && Index<Count ? FText::AsCultureInvariant(CastNames[Index]) : FText::GetEmpty();
 }
 
 namespace
@@ -142,7 +137,7 @@ void Spawn(UWorld& World, const AActor& Start)
             Mesh->SetPosition(FMath::Fmod(I*.33f, FMath::Max(.05f,Idles[Body]->GetPlayLength())),false);
         ++Created;
     }
-    UE_LOG(LogTemp,Display,TEXT("RAIN_FRIENDS spawned=%d local_names=%d"), Created, LocalNames().Num());
+    UE_LOG(LogTemp,Display,TEXT("RAIN_FRIENDS spawned=%d cast_names=%d"), Created, Count);
 }
 
 int32 Nearby(const APawn& Player)

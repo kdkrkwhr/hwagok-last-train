@@ -3,9 +3,11 @@
 #include "RainPlayController.h"
 #include "RainStationEncounter.h"
 #include "RainWidgetStyle.h"
+#include "RainExplorationUi.h"
+#include "Components/CanvasPanelSlot.h"
 #if WITH_EDITOR
 #include "Components/CanvasPanel.h"
-#include "Components/CanvasPanelSlot.h"
+
 #include "Kismet2/BlueprintEditorUtils.h"
 #include "WidgetBlueprint.h"
 #endif
@@ -141,6 +143,7 @@ void URainCombatHUD::NativeConstruct()
         Member.Cooldown = WidgetTree->FindWidget<UProgressBar>(MemberKey(I, TEXT("Cooldown")));
         Member.LastStyle = INDEX_NONE;
     }
+    bRpgLayoutApplied=false;
     Refresh();
 }
 
@@ -156,13 +159,45 @@ void URainCombatHUD::Refresh()
     using namespace RainWidgetStyle;
     auto* PC = GetOwningPlayer<ARainPlayController>();
     if (!PC || !PC->Party || !Objective) return;
+    if (PC->IsRpgFlow() && !bRpgLayoutApplied)
+    {
+        bRpgLayoutApplied=true;
+        for (const auto* Id : {TEXT("ActivePanel"),TEXT("ControlsPanel"),TEXT("ObjectivePanel"),TEXT("TravelPanel")})
+            if (auto* Border=Cast<UBorder>(GetWidgetFromName(FName(Id))))
+                Border->SetBrush(RainExplorationUi::Panel);
+        if (auto* Goal=GetWidgetFromName(TEXT("ObjectivePanel")))
+            if (auto* LayoutSlot=Cast<UCanvasPanelSlot>(Goal->Slot))
+            {
+                LayoutSlot->SetAnchors(FAnchors(0,0));
+                LayoutSlot->SetAlignment(FVector2D::ZeroVector);
+                LayoutSlot->SetPosition(FVector2D(24,24));
+                LayoutSlot->SetSize(FVector2D(360,86));
+            }
+        if (auto* GoalLabel=Cast<UTextBlock>(GetWidgetFromName(TEXT("ObjectiveLabel"))))
+            GoalLabel->SetColorAndOpacity(FSlateColor(RainExplorationUi::Accent));
+        if (Objective)
+            if (auto* LayoutSlot=Cast<UCanvasPanelSlot>(Objective->Slot))
+                LayoutSlot->SetSize(FVector2D(326,47));
+        if (auto* HelpPanel=GetWidgetFromName(TEXT("ControlsPanel")))
+            if (auto* LayoutSlot=Cast<UCanvasPanelSlot>(HelpPanel->Slot))
+                LayoutSlot->SetSize(FVector2D(344,38));
+        if (auto* Movement=GetWidgetFromName(TEXT("MovementHelp")))
+            Movement->SetVisibility(ESlateVisibility::Collapsed);
+        if (auto* Help=Cast<UTextBlock>(GetWidgetFromName(TEXT("CombatHelp"))))
+        {
+            if (auto* LayoutSlot=Cast<UCanvasPanelSlot>(Help->Slot)) LayoutSlot->SetPosition(FVector2D(14,8));
+            auto Font=Help->GetFont();
+            Font.Size=14;
+            Help->SetFont(Font);
+        }
+    }
     RefreshIn = .1f;
     UpdateText(Objective, ARainStationEncounter::ObjectiveText(GetWorld()));
     UpdateText(PortalHint, PC->CanUsePortal() ? LOCTEXT("ExitPortal", "F  마당으로   ·   Tab  카페") : LOCTEXT("Return", "Tab  카페로 귀환"));
     if (PC->IsRpgFlow())
     {
         if (auto* Hint=Cast<UTextBlock>(GetWidgetFromName(TEXT("CombatHelp"))))
-            UpdateText(Hint, LOCTEXT("SoloHelp", "좌클릭 연속 공격   ·   E 스킬"));
+            UpdateText(Hint, LOCTEXT("SoloHelp", "좌클릭 공격   ·   E 스킬   ·   Shift 회피"));
         UpdateText(PortalHint, PC->CanUsePortal() ? LOCTEXT("SoloExit", "F   마당으로") : FText::GetEmpty());
         if (auto* Panel=GetWidgetFromName(TEXT("TravelPanel")))
             Panel->SetVisibility(PC->CanUsePortal() ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
