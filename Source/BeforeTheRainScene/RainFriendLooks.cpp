@@ -1,5 +1,7 @@
 #include "RainFriendLooks.h"
+#include "CasualHeroine.h"
 #include "Components/MeshComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -12,24 +14,83 @@ namespace RainFriendLooks
 namespace
 {
 enum class EProp : uint8 { Watch, Books, Map, Recorder, Umbrella, Tools, Camera, Gym, LostBox, Lantern, Satchel, Mic, Tea, Notepad, News };
-struct FLook { const TCHAR* Model; const TCHAR* Accent; EProp Prop; float Scale; };
-const FLook Looks[] = {
-    { TEXT("M03"), TEXT("74634E"), EProp::Watch, 1.f },
-    { TEXT("M04"), TEXT("435546"), EProp::Books, .97f },
-    { TEXT("M02"), TEXT("AA6A32"), EProp::Map, .97f },
-    { TEXT("M01"), TEXT("2B5272"), EProp::Recorder, .98f },
-    { TEXT("M02"), TEXT("56684C"), EProp::Umbrella, 1.02f },
-    { TEXT("M04"), TEXT("965644"), EProp::Tools, 1.01f },
-    { TEXT("M01"), TEXT("454C63"), EProp::Camera, 1.02f },
-    { TEXT("M04"), TEXT("266989"), EProp::Gym, 1.04f },
-    { TEXT("M03"), TEXT("AF814E"), EProp::LostBox, .98f },
-    { TEXT("M02"), TEXT("BA742C"), EProp::Lantern, 1.f },
-    { TEXT("F05"), TEXT("87585B"), EProp::Satchel, .99f },
-    { TEXT("F03"), TEXT("426C7E"), EProp::Mic, 1.0f },
-    { TEXT("F02"), TEXT("327467"), EProp::Tea, 1.f },
-    { TEXT("F04"), TEXT("C18F36"), EProp::Notepad, .99f },
-    { TEXT("F01"), TEXT("4B597F"), EProp::News, 1.f },
+struct FLook
+{
+    const TCHAR* Model;
+    const TCHAR* Accent;
+    EProp Prop;
+    // Depth, width and height of the dressed model. Interaction stays on the anchor.
+    FVector Silhouette;
+    int32 Portrait = 0;
 };
+const FLook Looks[] = {
+    { TEXT("M03"), TEXT("74634E"), EProp::Watch, {1.10,1.10,1.00} },
+    { TEXT("M04"), TEXT("435546"), EProp::Books, {1.06,1.16,1.11} },
+    { TEXT("M02"), TEXT("AA6A32"), EProp::Map, FVector(.97) },
+    { TEXT("M01"), TEXT("2B5272"), EProp::Recorder, FVector(.98) },
+    { TEXT("M02"), TEXT("56684C"), EProp::Umbrella, FVector(1.02) },
+    { TEXT("M04"), TEXT("965644"), EProp::Tools, FVector(1.01) },
+    { TEXT("M01"), TEXT("454C63"), EProp::Camera, FVector(1.02) },
+    { TEXT("M04"), TEXT("266989"), EProp::Gym, {.94,.92,1.10} },
+    { TEXT("M03"), TEXT("AF814E"), EProp::LostBox, FVector(.98) },
+    { TEXT("M02"), TEXT("BA742C"), EProp::Lantern, {1.20,1.23,1.15} },
+    { TEXT("Knit"), TEXT("87585B"), EProp::Satchel, {.98,1.00,1.02}, 1 },
+    { TEXT("F03"), TEXT("426C7E"), EProp::Mic, {.98,1.01,.95} },
+    { TEXT("Hoodie"), TEXT("327467"), EProp::Tea, {1.,1.,1.02}, 2 },
+    { TEXT("F02"), TEXT("C18F36"), EProp::Notepad, {1.01,1.03,.99} },
+    { TEXT("Captain"), TEXT("4B597F"), EProp::News, {1.14,1.15,1.02}, 3 },
+};
+
+const TCHAR* PortraitPath(int32 Variant)
+{
+    switch (Variant)
+    {
+    case 1: return TEXT("/Game/Characters/CasualPortrait/Variations/BP_Heroine_Var1.BP_Heroine_Var1_C");
+    case 2: return TEXT("/Game/Characters/CasualPortrait/Variations/BP_Heroine_Var2.BP_Heroine_Var2_C");
+    case 3: return TEXT("/Game/Characters/CasualPortrait/Variations/BP_Heroine_Var3.BP_Heroine_Var3_C");
+    default: return nullptr;
+    }
+}
+
+bool FitEverydayPortrait(ACasualHeroine& Model, int32 Variant)
+{
+    const auto* KnitClass = LoadClass<ACasualHeroine>(nullptr,PortraitPath(1));
+    if (!KnitClass) return false;
+    const auto& Knit = KnitClass->GetDefaultObject<ACasualHeroine>()->Outfit;
+    auto* Body = Model.GetSkeletalMeshComponent();
+    if (Knit.Num()!=6 || !Body) return false;
+
+    TInlineComponentArray<USkeletalMeshComponent*> Parts;
+    Model.GetComponents(Parts);
+    const auto FindPart=[&Parts](FName Name) -> USkeletalMeshComponent*
+    {
+        for (auto* Part : Parts)
+            if (Part && Part->GetFName()==Name) return Part;
+        return nullptr;
+    };
+    const auto Apply=[&](FName Slot, const FRainClothingPart& Part, UMaterialInterface* Material=nullptr)
+    {
+        auto* Component=FindPart(Slot);
+        if (!Component || !Part.Mesh) return false;
+        Component->SetSkeletalMesh(Part.Mesh);
+        Component->EmptyOverrideMaterials();
+        if (Material || Part.FirstMaterial) Component->SetMaterial(0,Material ? Material : Part.FirstMaterial.Get());
+        if (Part.SecondMaterial && !Material) Component->SetMaterial(1,Part.SecondMaterial);
+        Component->SetLeaderPoseComponent(Body);
+        return true;
+    };
+    // Reuse the rigged long trousers and closed shoes instead of painting over skin.
+    if (Variant==2 && (!Apply(TEXT("Trousers"),Knit[3]) || !Apply(TEXT("Shoes"),Knit[5]))) return false;
+    if (Variant==3)
+    {
+        auto* Ochre=LoadObject<UMaterialInterface>(nullptr,
+            TEXT("/Game/Characters/CasualPortrait/MI_CafeYellowSweater.MI_CafeYellowSweater"));
+        if (!Ochre || !Apply(TEXT("Sweater"),Knit[1],Ochre)) return false;
+    }
+    const auto* Trousers=FindPart(TEXT("Trousers"));
+    const auto* Top=FindPart(TEXT("Sweater"));
+    return Trousers && Trousers->GetSkeletalMeshAsset()==Knit[3].Mesh && Top && Top->GetSkeletalMeshAsset();
+}
 
 struct FShapes
 {
@@ -62,7 +123,7 @@ bool AddProps(AActor& Anchor, const FLook& Look)
         Piece->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         Piece->SetGenerateOverlapEvents(false);
         Piece->SetStaticMesh(Shape);
-        Piece->SetRelativeLocationAndRotation(Point,Angle);
+        Piece->SetRelativeLocationAndRotation(FVector(Point.X,Point.Y,Point.Z*Look.Silhouette.Z),Angle);
         Piece->SetRelativeScale3D(Cm / 100.);
         if (auto* Mat=UMaterialInstanceDynamic::Create(Shapes.Base,Piece))
         {
@@ -131,9 +192,9 @@ float HeadHeight(int32 Index)
     if (Index<0 || Index>=UE_ARRAY_COUNT(Looks)) return 198.f;
     const FLook& Look=Looks[Index];
     const FString Id(Look.Model);
-    float Height=Look.Model[0]==TEXT('F') ? 167.f : 178.f;
+    float Height=Look.Portrait || Look.Model[0]==TEXT('F') ? 167.f : 178.f;
     GConfig->GetFloat(TEXT("RainCastGallery"),*(Id+TEXT(".Height")),Height,GGameIni);
-    return FMath::Clamp(Height * Look.Scale + 12.f, 155.f, 211.f);
+    return FMath::Clamp(Height * Look.Silhouette.Z + 14.f, 145.f, 239.f);
 }
 
 bool Dress(UWorld& World, AActor& Anchor, int32 Index, float FaceYaw)
@@ -141,7 +202,7 @@ bool Dress(UWorld& World, AActor& Anchor, int32 Index, float FaceYaw)
     if (Index<0 || Index>=UE_ARRAY_COUNT(Looks)) return false;
     const FLook& Look=Looks[Index];
     const FString Id(Look.Model);
-    const FString Path=FString::Printf(TEXT("/Game/Characters/SketchCast/%s/BP_%s.BP_%s_C"),*Id,*Id,*Id);
+    const FString Path=Look.Portrait ? FString(PortraitPath(Look.Portrait)) : FString::Printf(TEXT("/Game/Characters/SketchCast/%s/BP_%s.BP_%s_C"),*Id,*Id,*Id);
     UClass* Class=LoadClass<AActor>(nullptr,*Path);
     if (!Class) return false;
     float GalleryYaw=0.f;
@@ -156,7 +217,25 @@ bool Dress(UWorld& World, AActor& Anchor, int32 Index, float FaceYaw)
     if (!Model) return false;
     Model->SetActorEnableCollision(false);
     Model->AttachToActor(&Anchor,FAttachmentTransformRules::KeepWorldTransform);
-    Model->SetActorRelativeScale3D(FVector(Look.Scale));
+    Model->SetActorScale3D(Look.Silhouette);
+    if (Look.Portrait)
+    {
+        auto* Portrait=Cast<ACasualHeroine>(Model);
+        if (!Portrait || !FitEverydayPortrait(*Portrait,Look.Portrait))
+        {
+            Model->Destroy();
+            return false;
+        }
+        Model->Tags.Add(TEXT("RainNpcPortrait"));
+        const auto* Body=Portrait->GetSkeletalMeshComponent();
+        if (Body->DoesSocketExist(TEXT("PortraitEye_L")) && Body->DoesSocketExist(TEXT("PortraitEye_R")))
+        {
+            const FVector Delta=Body->GetSocketLocation(TEXT("PortraitEye_R"))-Body->GetSocketLocation(TEXT("PortraitEye_L"));
+            const float Correction=FRotator::NormalizeAxis(FaceYaw-FMath::RadiansToDegrees(FMath::Atan2(-Delta.X,Delta.Y)));
+            Model->SetActorRotation(FRotator(0,FRotator::NormalizeAxis(ModelYaw+Correction),0));
+        }
+    }
+    if (Index>=10) Model->Tags.Add(TEXT("RainEverydayWardrobe"));
     TInlineComponentArray<UMeshComponent*> Parts;
     Model->GetComponents(Parts,true);
     bool bVisible=false;

@@ -30,6 +30,7 @@ void ARainPlayController::RunRpgQA()
     if (!IsInCourtyard() || GetPlayMode()!=EGamePlayMode::ActionCombat || !Member || bShowMouseCursor)
         return Finish(false, TEXT("startup must directly possess the courtyard pawn"));
     TSet<FString> Seen;
+    TMap<int32,FVector> BodyScales;
     for (int32 Index=0; Index<RainFriends::Count; ++Index)
     {
         AActor* NPC = RainFriends::Find(*GetWorld(), Index);
@@ -38,8 +39,25 @@ void ARainPlayController::RunRpgQA()
             return Finish(false, TEXT("15 distinct colocated NPC records are required"));
         if (!NPC->ActorHasTag(TEXT("RainDressedFriend")))
             return Finish(false,TEXT("NPC must have a human model and distinctive role props"));
+        TArray<AActor*> Attached;
+        NPC->GetAttachedActors(Attached);
+        if (Attached.Num()!=1) return Finish(false,TEXT("NPC must have one dressed model"));
+        BodyScales.Add(Index,Attached[0]->GetActorScale3D());
+        if (Index>=10)
+        {
+            if (Attached.Num()!=1 || !Attached[0]->ActorHasTag(TEXT("RainEverydayWardrobe")))
+                return Finish(false,TEXT("female NPC must have an approved everyday outfit"));
+            const FVector Scale=Attached[0]->GetActorScale3D();
+            if (FMath::IsNearlyEqual(Scale.Y,Scale.Z))
+                return Finish(false,TEXT("female NPC must use a separately fitted silhouette"));
+        }
         Seen.Add(Display);
     }
+    const FVector Stocky=BodyScales[0], Strong=BodyScales[1], Lean=BodyScales[7], TallBroad=BodyScales[9];
+    if (!(TallBroad.Z>Strong.Z && Strong.Z>Stocky.Z && Lean.Z>Stocky.Z &&
+        TallBroad.Y>Strong.Y && Strong.Y>Stocky.Y && Stocky.Y>Lean.Y &&
+        BodyScales[14].Y>BodyScales[12].Y))
+        return Finish(false,TEXT("requested body silhouettes must be visibly distinct"));
     if (GetViewTarget()!=Member)
         return Finish(false, TEXT("startup follow camera must track the possessed pawn"));
     const FVector Expected = FRotator(0, GetControlRotation().Yaw, 0).Vector();
@@ -95,9 +113,9 @@ void ARainPlayController::RunRpgQA()
         TravelDestination.Reset();
         if (PlayerCameraManager) PlayerCameraManager->StopCameraFade();
 
-        const int32 Markers[] = { INDEX_NONE, 1, 7, 11 };
+        const int32 Markers[] = { INDEX_NONE, 1, 7, 11, 13, 14 };
         const TCHAR* ShotNames[] = { TEXT("Hwagok-01-Entrance"), TEXT("Hwagok-02-Courtyard-West"),
-            TEXT("Hwagok-03-Courtyard-Center"), TEXT("Hwagok-04-Courtyard-East") };
+            TEXT("Hwagok-03-Courtyard-Center"), TEXT("Hwagok-04-Courtyard-East"), TEXT("Hwagok-05-Courtyard-Notes"), TEXT("Hwagok-06-Courtyard-Captain") };
         auto CaptureReady=MakeShared<bool>(true);
         for (int32 I=0; I<UE_ARRAY_COUNT(Markers); ++I)
         {
@@ -115,6 +133,7 @@ void ARainPlayController::RunRpgQA()
                     : -Target->GetActorForwardVector().GetSafeNormal2D();
                 FVector Stand=Target->GetActorLocation()-Heading*(Index==INDEX_NONE ? 122. : Index==11 ? 78. : 112.);
                 Stand.Z=CourtyardStart->GetActorLocation().Z;
+                Player->SetActorHiddenInGame(Index!=INDEX_NONE);
                 Player->SetActorLocationAndRotation(Stand,Heading.Rotation(),false,nullptr,ETeleportType::ResetPhysics);
                 Player->GetCharacterMovement()->StopMovementImmediately();
                 SetControlRotation(FRotator(Index==INDEX_NONE?2.:-11.,Heading.Rotation().Yaw,0.));
@@ -123,6 +142,12 @@ void ARainPlayController::RunRpgQA()
                 {
                     ActiveFriend=INDEX_NONE;
                     if (!GetStageTravelHint().ToString().Contains(TEXT("화곡역"))) *CaptureReady=false;
+                }
+                else if (Index>=13)
+                {
+                    // These portrait positions are near the bookshop portal; frame them without triggering travel.
+                    ActiveFriend=INDEX_NONE;
+                    FriendLineUntil=0.f;
                 }
                 else
                 {
@@ -140,10 +165,10 @@ void ARainPlayController::RunRpgQA()
         FTimerHandle Exit;
         GetWorldTimerManager().SetTimer(Exit,FTimerDelegate::CreateWeakLambda(this,[CaptureReady]
         {
-            UE_LOG(LogTemp,Display,TEXT("RAIN_RPG_QA result=%s detail=gallery entrance and three NPC interactions"),
+            UE_LOG(LogTemp,Display,TEXT("RAIN_RPG_QA result=%s detail=gallery entrance, three NPC interactions and two portraits"),
                 *CaptureReady ? TEXT("PASS") : TEXT("FAIL"));
             FPlatformMisc::RequestExitWithStatus(false,*CaptureReady ? 0 : 1);
-        }),13.0f,false);
+        }),18.5f,false);
         return;
     }
     if (FParse::Param(FCommandLine::Get(), TEXT("RainFriendCapture")))

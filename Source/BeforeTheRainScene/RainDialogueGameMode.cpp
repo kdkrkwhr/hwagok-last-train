@@ -66,7 +66,8 @@ void ARainDialogueGameMode::ConnectScene()
     {
         if (It->ActorHasTag(DialogueLensTag)) { Camera = *It; break; }
     }
-    for (TActorIterator<ARainHeroine> It(GetWorld()); It; ++It) { Heroine = *It; break; }
+    for (TActorIterator<ARainHeroine> It(GetWorld()); It; ++It)
+        if (!It->ActorHasTag(TEXT("RainNpcPortrait"))) { Heroine = *It; break; }
     if (!Controller || !Camera || !Heroine || !Heroine->HasPortraitRig())
     {
         UE_LOG(LogTemp, Error, TEXT("Rain dialogue: missing portrait lens, imported rig, animation BP or voice data."));

@@ -6,11 +6,13 @@ Unreal Engine 5.8으로 만든 싱글 플레이 3인칭 액션 RPG 프로토타�
 
 | 화곡역 입구 | 마당 · 막차와 책방 |
 | --- | --- |
-| ![화곡역 간판이 보이는 지하철 입구](docs/images/entrance-courtyard.png) | ![막차와 책방 이야기를 하는 NPC](docs/images/npc-west-dressed.png) |
+| ![화곡역 간판이 보이는 지하철 입구](docs/images/entrance-courtyard.png) | ![막차와 책방 이야기를 하는 NPC](docs/images/npc-west-silhouettes.png) |
 
 | 마당 · 기록과 길 안내 | 마당 · 자매와 동네 이웃 |
 | --- | --- |
-| ![동네의 이야기를 전하는 NPC](docs/images/npc-center-dressed.png) | ![정주린과 정주연의 이름표와 대화](docs/images/npc-east-dressed.png) |
+| ![동네의 이야기를 전하는 NPC](docs/images/npc-center-silhouettes.png) | ![정주린과 정주연의 이름표와 대화](docs/images/npc-east-everyday.png) |
+
+[기록 담당 NPC](docs/images/npc-notes-everyday.png) · [신문 가방을 든 NPC](docs/images/npc-captain-everyday.png)
 
 ![김씨가 화곡역 승강장에서 전투하는 장면](docs/images/combat-kim.png)
 
@@ -20,7 +22,7 @@ Unreal Engine 5.8으로 만든 싱글 플레이 3인칭 액션 RPG 프로토타�
 **마당 탐험 → 가까이서 F로 대화 → 화곡역 진입 → 전투·보상 → 마당 복귀**
 
 - **주인공 김씨:** 파티 편성과 교체 없이 바로 조작합니다.
-- **NPC 15명:** 가까운 NPC는 머리 위 이름표로 구분하고, F로 말을 걸 수 있습니다. 막차 시각을 기록하는 사람부터 옛 안내방송을 모으는 사람까지, 15명 모두 역할과 대사가 다릅니다. 정주린과 정주연은 따로 대화할 수 있습니다. 사람형 모델과 역할별 소품으로 NPC들을 구분했습니다. [모델 출처](docs/model-credits.md)
+- **NPC 15명:** 가까운 NPC는 머리 위 이름표로 구분하고, F로 말을 걸 수 있습니다. 막차 시각을 기록하는 사람부터 옛 안내방송을 모으는 사람까지, 15명 모두 역할과 대사가 다릅니다. 정주린과 정주연은 따로 대화할 수 있습니다. 사람형 모델에 역할별 소품, 일상복, 서로 다른 키와 체형을 적용했습니다. [모델 출처](docs/model-credits.md)
 - **3인칭 카메라:** 이동 방향은 시점 기준이며, 벽 때문에 카메라가 당겨졌다가 시야가 확보되면 서서히 돌아옵니다.
 - **던전 전투와 보상:** 일반 적과 보스, 전리품 획득, 재입장 후 해당 플레이 세션의 상태 유지를 포함합니다.
 
