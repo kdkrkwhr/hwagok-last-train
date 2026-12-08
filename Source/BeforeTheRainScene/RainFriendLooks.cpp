@@ -25,26 +25,26 @@ struct FLook
     const TCHAR* Model;
     const TCHAR* Accent;
     EProp Prop;
-    // Depth, width and height of the dressed model. Interaction stays on the anchor.
+    // Modest depth, width and height offsets on the complete dressed rig. Never stretch a limb or garment on its own.
     FVector Silhouette;
     int32 Portrait = 0;
 };
 const FLook Looks[] = {
-    { TEXT("M03"), TEXT("667152"), EProp::PlanTube, {1.10,1.10,1.00} },
-    { TEXT("M04"), TEXT("2A456A"), EProp::Trainer, {1.06,1.16,1.11} },
+    { TEXT("M03"), TEXT("667152"), EProp::PlanTube, {1.034,1.043,1.005} },
+    { TEXT("M04"), TEXT("2A456A"), EProp::Trainer, {1.045,1.069,1.067} },
     { TEXT("M02"), TEXT("686E75"), EProp::Catalog, FVector(.97) },
     { TEXT("M01"), TEXT("26485D"), EProp::Laptop, FVector(.98) },
     { TEXT("M02"), TEXT("646949"), EProp::Cargo, FVector(1.02) },
     { TEXT("M04"), TEXT("7E633F"), EProp::FitKit, FVector(1.01) },
     { TEXT("M01"), TEXT("243041"), EProp::Camera, FVector(1.02) },
-    { TEXT("M04"), TEXT("7A3044"), EProp::Pizza, {.94,.92,1.10} },
+    { TEXT("M04"), TEXT("7A3044"), EProp::Pizza, {.997,1.001,1.065} },
     { TEXT("M03"), TEXT("585054"), EProp::Keys, FVector(.98) },
-    { TEXT("M02"), TEXT("39486A"), EProp::Commute, {1.20,1.23,1.15} },
-    { TEXT("Knit"), TEXT("494D55"), EProp::PhotoTote, {.98,1.00,1.02}, 1 },
-    { TEXT("F03"), TEXT("507883"), EProp::Practicum, {.98,1.01,.95} },
-    { TEXT("Hoodie"), TEXT("79568E"), EProp::FlashBook, {1.,1.,1.02}, 2 },
-    { TEXT("F02"), TEXT("3F5872"), EProp::Receipts, {1.01,1.03,.99} },
-    { TEXT("Captain"), TEXT("CC8D42"), EProp::ClassArt, {1.14,1.15,1.02}, 3 },
+    { TEXT("M02"), TEXT("39486A"), EProp::Commute, {1.080,1.095,1.085} },
+    { TEXT("Knit"), TEXT("494D55"), EProp::PhotoTote, {.975,.989,1.008}, 1 },
+    { TEXT("F03"), TEXT("507883"), EProp::Practicum, {.954,.963,.949} },
+    { TEXT("Hoodie"), TEXT("79568E"), EProp::FlashBook, {.966,.985,1.012}, 2 },
+    { TEXT("F02"), TEXT("3F5872"), EProp::Receipts, {.984,.994,.983} },
+    { TEXT("Captain"), TEXT("CC8D42"), EProp::ClassArt, {1.044,1.061,1.016}, 3 },
 };
 
 // Stance is separate from the interaction anchor. Static scans can turn,
@@ -122,11 +122,8 @@ bool FitEverydayPortrait(ACasualHeroine& Model, int32 Variant)
     if (Variant==2)
     {
         if (!Apply(TEXT("Trousers"),Knit[3]) || !Apply(TEXT("Shoes"),Knit[5])) return false;
-        // Swap only the hoodie albedo; keep its own UVs, normals and fitted sleeve mesh.
-        auto* Hoodie=LoadObject<UTexture>(nullptr,TEXT("/Game/Sample/Tex/T_Hoodie_4.T_Hoodie_4"));
-        if (auto* Top=FindPart(TEXT("Sweater")); Top && Hoodie)
-            if (auto* Material=Top->CreateDynamicMaterialInstance(0))
-                Material->SetTextureParameterValue(TEXT("Param_2"),Hoodie);
+        // Use the longer fitted knit over the same body rig; hair and purple accessories keep this look recognizable.
+        if (!Apply(TEXT("Sweater"),Knit[1]) || !Apply(TEXT("Arms"),Knit[2])) return false;
     }
     if (Variant==3)
     {

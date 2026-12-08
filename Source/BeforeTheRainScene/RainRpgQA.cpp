@@ -43,6 +43,13 @@ void ARainPlayController::RunRpgQA()
         TArray<AActor*> Attached;
         NPC->GetAttachedActors(Attached);
         if (Attached.Num()!=1) return Finish(false,TEXT("NPC must have one dressed model"));
+        if (FParse::Param(FCommandLine::Get(),TEXT("RainProportionQA")))
+        {
+            const FVector Scale=Attached[0]->GetActorScale3D();
+            if (Scale.X<.9f || Scale.Y<.9f || Scale.Z<.9f || Scale.X>1.10f || Scale.Y>1.10f || Scale.Z>1.10f ||
+                FMath::Max(Scale.X,Scale.Y)/Scale.Z>1.08 || FMath::Min(Scale.X,Scale.Y)/Scale.Z<.93)
+                return Finish(false,TEXT("NPC proportion pass must preserve varied but restrained depth, width and height"));
+        }
         BodyScales.Add(Index,Attached[0]->GetActorScale3D());
         if (Index>=10)
         {

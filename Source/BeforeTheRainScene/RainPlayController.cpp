@@ -316,6 +316,8 @@ ARainActionCharacter* ARainPlayController::AcquirePawn(int32 Slot, const FTransf
         Member->Destroy();
         return nullptr;
     }
+    // Fit the mesh and every attached outfit piece as one unit; the collision capsule and feet stay put.
+    if (bRpgFlow) Member->GetMesh()->SetRelativeScale3D(FVector(.945f,.950f,1.f));
     SetPawnParked(Member, true);
     PartyPawns[Slot] = Member;
     return Member;

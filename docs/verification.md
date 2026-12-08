@@ -16,6 +16,11 @@ UnrealEditor.exe BeforeTheRainScene.uproject /Game/RainBookshopDialogue -game -R
 
 이 챕터의 퍼즐 진행은 게임을 종료할 때 저장되지 않습니다.
 
+## 캐릭터 비율 확인
+
+- `-RainRpgQA -RainProportionQA -RainFeatureCapture -RainPublicPreview`: NPC 15명의 조정된 비율, 체격별 차이, 대화 및 화면 렌더링을 확인합니다.
+- `-RainAvatarQA=male`와 `-RainAvatarQA=female`: 선택 화면에서 두 외형을 전환한 뒤 동일한 외형으로 오프닝과 마당 이동이 이어지는지 확인합니다.
+
 ## 제외한 자료
 
 개인 NPC 이름 파일과 로컬 저장/설정, 에디터 캐시, 패키징 결과, 원본 맵·Blueprint·모델·음원 등을 제외했습니다. 공개 캡처는 -RainPublicPreview 옵션으로 이름 입력 파일을 읽지 않으며, 별칭으로 표시되는지도 검증합니다.

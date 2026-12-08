@@ -58,7 +58,7 @@ bool ARainActionCharacter::PrepareMaleLook()
     }
 
     const FBoxSphereBounds Bounds=Body->GetBounds();
-    const float Scale=178.f/FMath::Max(1.f,2.f*Bounds.BoxExtent.Z);
+    const float Scale=174.f/FMath::Max(1.f,2.f*Bounds.BoxExtent.Z);
     MaleLook=NewObject<UPoseableMeshComponent>(this,TEXT("KimMaleAvatar"));
     AddInstanceComponent(MaleLook);
     MaleLook->SetupAttachment(GetCapsuleComponent());
@@ -66,7 +66,7 @@ bool ARainActionCharacter::PrepareMaleLook()
     MaleLook->SetRelativeLocationAndRotation(
         FVector(0.f,0.f,-GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight()-(Bounds.Origin.Z-Bounds.BoxExtent.Z)*Scale),
         FRotator(0.f,-90.f,0.f));
-    MaleLook->SetRelativeScale3D(FVector(Scale));
+    MaleLook->SetRelativeScale3D(FVector(Scale*.975f,Scale*.965f,Scale));
     MaleLook->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     MaleLook->SetVisibility(false);
     MaleLook->SetForcedLOD(1);

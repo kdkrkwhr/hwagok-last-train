@@ -30,8 +30,8 @@ bool ARainPlayController::ShowAvatarSelection()
     // Isolated preview set: no courtyard NPCs or interactable props in frame.
     const FVector Floor=CourtyardStart->GetActorLocation()+FVector(7500,8500,11500);
     const FVector At=Floor+FVector(0,0,Lead->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+3.f);
-    const FVector Cam=At+FVector(338,0,23);
-    const FVector Aim=At+FVector(0,72,0);
+    const FVector Cam=At+FVector(413,0,13);
+    const FVector Aim=At+FVector(0,84,0);
     FActorSpawnParameters Params;
     Params.Owner=this;
     Params.ObjectFlags=RF_Transient;
@@ -39,10 +39,10 @@ bool ARainPlayController::ShowAvatarSelection()
     if (!AvatarPreviewCamera) return false;
     auto* Lens=AvatarPreviewCamera->GetCameraComponent();
     Lens->bConstrainAspectRatio=false;
-    Lens->SetFieldOfView(58.f);
+    Lens->SetFieldOfView(49.f);
     auto& Grade=Lens->PostProcessSettings;
     Grade.bOverride_AutoExposureBias=true;
-    Grade.AutoExposureBias=-.65f;
+    Grade.AutoExposureBias=-.87f;
     auto* Cube=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));
     auto* Base=LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
     if (!Cube || !Base) { CloseAvatarSelection(); return false; }
@@ -82,7 +82,7 @@ bool ARainPlayController::ShowAvatarSelection()
         Lamp->RegisterComponent();
         Lamp->SetWorldLocation(Floor+Point);
     };
-    Light({198,-82,193},FLinearColor(1.f,.89f,.74f),1900.f,true);
+    Light({198,-82,193},FLinearColor(1.f,.94f,.85f),1700.f,true);
     Light({65,180,144},FLinearColor(.56f,.91f,1.f),1400.f);
     Light({-100,-80,218},FLinearColor(.50f,.83f,.82f),1225.f);
     Lead->SetActorLocationAndRotation(At,FRotator::ZeroRotator,false,nullptr,ETeleportType::ResetPhysics);
