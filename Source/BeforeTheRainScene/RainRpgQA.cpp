@@ -6,6 +6,7 @@
 #include "RainParty.h"
 #include "RainFriends.h"
 #include "RainExitFourQuest.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "RainRpgCameraArm.h"
 #include "Camera/PlayerCameraManager.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -24,6 +25,9 @@ void ARainPlayController::RunRpgQA()
     };
     if (!Party || Party->NumMembers()!=1 || SelectPartyMember(1))
         return Finish(false, TEXT("only the original protagonist may be playable in RPG mode"));
+    if (FParse::Param(FCommandLine::Get(),TEXT("RainMetroEntranceQA")) &&
+        (!DungeonEntrance || !DungeonEntrance->ActorHasTag(TEXT("RainMetroFacade"))))
+        return Finish(false,TEXT("the courtyard station-side door must use the modern metro facade"));
     const FCharacterStatRow* Lead=Party->GetStats(0);
     if (!Lead || Lead->DisplayName.ToString()!=TEXT("김씨"))
         return Finish(false, TEXT("RPG protagonist display name"));
@@ -320,6 +324,25 @@ void ARainPlayController::RunRpgQA()
                     GetWorldTimerManager().ClearTimer(DoorRevealTimer);
                     TravelDestination.Reset();
                     SetViewTarget(Member);
+                    if (FParse::Param(FCommandLine::Get(),TEXT("RainTrackArtQA")))
+                    {
+                        TInlineComponentArray<UInstancedStaticMeshComponent*> Decor(Quest);
+                        int32 Count=0;
+                        for (const auto* Surface : Decor)
+                        {
+                            if (!Surface->ComponentHasTag(TEXT("TrackZeroSceneDetail"))) continue;
+                            if (!Surface->IsRegistered() || Surface->GetCollisionEnabled()!=ECollisionEnabled::NoCollision)
+                                return Finish(false,TEXT("decorative fittings must render without blocking the playable route"));
+                            Count+=Surface->GetInstanceCount();
+                        }
+                        if(Count<120) return Finish(false,TEXT("the platform and carriage need an installed detail pass"));
+                        const FVector BoardFloor=Quest->TrackSpot(4);
+                        FHitResult PathWall;
+                        if (GetWorld()->LineTraceSingleByChannel(PathWall,BoardFloor+FVector(-272,-72,106),
+                                BoardFloor+FVector(272,-72,106),ECC_Visibility,
+                                FCollisionQueryParams(SCENE_QUERY_STAT(TrackZeroOpenWalkway),false,Member)))
+                            return Finish(false,TEXT("platform aisle must remain clear on the way to the door"));
+                    }
                     At(Quest->TrackSpot(4)); InteractPressed();
                     if (Quest->IsChapterEnded()) return Finish(false,TEXT("boarding requires a valid signal"));
                     At(Quest->TrackSpot(1)); InteractPressed();

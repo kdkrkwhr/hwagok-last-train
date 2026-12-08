@@ -16,6 +16,10 @@ UnrealEditor.exe BeforeTheRainScene.uproject /Game/RainBookshopDialogue -game -R
 
 이 챕터의 퍼즐 진행은 게임을 종료할 때 저장되지 않습니다.
 
+`-RainTrackArtQA`를 위 명령에 추가하면 장식 인스턴스의 등록 및 충돌 제외 상태와 승강장 이동로를 확인합니다. `-RainChapterShot`은 승강장과 탑승 후 객실 장면을 캡처합니다. 승강장·열차 장식은 엔진 기본 메시로 표현해 별도 다운로드가 필요하지 않습니다.
+
+`-RainRpgQA -RainMetroEntranceQA -RainFeatureCapture -RainPublicPreview`로 현대식 역 입구와 기존 진입 안내·NPC 대화를 확인합니다. 입구의 모양은 런타임에서 바꾸며 출입구의 기존 상호작용과 한옥 마당은 유지합니다.
+
 ## 캐릭터 비율 확인
 
 - `-RainRpgQA -RainProportionQA -RainFeatureCapture -RainPublicPreview`: NPC 15명의 조정된 비율, 체격별 차이, 대화 및 화면 렌더링을 확인합니다.
