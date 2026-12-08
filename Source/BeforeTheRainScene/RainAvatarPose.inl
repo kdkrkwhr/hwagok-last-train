@@ -2,6 +2,7 @@
 #include "Components/PoseableMeshComponent.h"
 #include "Animation/AnimSequence.h"
 #include "Animation/Skeleton.h"
+#include "Misc/PackageName.h"
 
 namespace
 {
@@ -17,7 +18,12 @@ bool ARainActionCharacter::PrepareMaleLook()
 {
     if (MaleLook) return true;
     auto* Base=GetMesh()->GetSkeletalMeshAsset();
-    auto* Body=LoadObject<USkeletalMesh>(nullptr,
+    constexpr const TCHAR* StylePath=TEXT("/Game/Characters/SketchCast/KimStyle/SK_KimNightFit.SK_KimNightFit");
+    // The source-only repository may not have the separately imported derivative.
+    auto* Body=FindObject<USkeletalMesh>(nullptr,StylePath);
+    if (!Body && FPackageName::DoesPackageExist(TEXT("/Game/Characters/SketchCast/KimStyle/SK_KimNightFit")))
+        Body=LoadObject<USkeletalMesh>(nullptr,StylePath);
+    if (!Body) Body=LoadObject<USkeletalMesh>(nullptr,
         TEXT("/Game/Characters/SketchCast/M01/Source_f215d38dbd1e/M01/SkeletalMeshes/M01.M01"));
     if (!Base || !Body) return false;
     const auto& Target=Body->GetRefSkeleton();
@@ -65,7 +71,7 @@ bool ARainActionCharacter::PrepareMaleLook()
         TEXT("/Game/Characters/SketchCast/M01/Source_f215d38dbd1e/M01/SkeletalMeshes/M01_Anim.M01_Anim"));
     MaleRestArms.Reset();
     MaleIdleMask.Reset();
-    if (Idle && Idle->GetSkeleton()==Body->GetSkeleton() && Idle->GetPlayLength()>.01f)
+    if (Idle && Idle->GetSkeleton() != nullptr && Idle->GetPlayLength()>.01f)
     {
         const auto& IdleRig=Idle->GetSkeleton()->GetReferenceSkeleton();
         const FAnimExtractContext Sample(double(Idle->GetPlayLength())*.32);

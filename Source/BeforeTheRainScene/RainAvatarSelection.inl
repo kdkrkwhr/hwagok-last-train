@@ -207,6 +207,13 @@ void ARainPlayController::RunAvatarSelectionQA(bool bMale)
     GetWorldTimerManager().SetTimer(MenuFrame,FTimerDelegate::CreateWeakLambda(this,[this,Finish,bMale]
     {
         if (!AvatarSelection) return Finish(false,TEXT("must not auto-start"));
+        if (bMale && FParse::Param(FCommandLine::Get(),TEXT("RainKimStyleQA")))
+        {
+            const auto* Styled=PartyPawns[0]->FindComponentByClass<UPoseableMeshComponent>();
+            if (!Styled || !Styled->GetSkinnedAsset() ||
+                Styled->GetSkinnedAsset()->GetFName()!=FName(TEXT("SK_KimNightFit")))
+                return Finish(false,TEXT("the selected male look must render the derived mesh, not the original fallback"));
+        }
         if (bMale && FParse::Param(FCommandLine::Get(),TEXT("RainMaleArmsQA")))
         {
             auto* Pose=PartyPawns[0]->FindComponentByClass<UPoseableMeshComponent>();
