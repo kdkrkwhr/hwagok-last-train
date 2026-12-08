@@ -1,6 +1,7 @@
 #include "RainPlayController.h"
 #include "RainStagePortal.h"
 #include "RainFriends.h"
+#include "RainCourtyardView.h"
 #include "RainEncounterJournal.h"
 #include "RainStageRendering.h"
 #include "Camera/PlayerCameraManager.h"
@@ -144,6 +145,13 @@ void ARainPlayController::HideStreamedStages(bool bAfterCameraBlend)
 void ARainPlayController::ActivateWalkableStage(ERainStage Stage)
 {
     ActiveStage=Stage;
+    if (auto* CourtyardPawn=Cast<ARainActionCharacter>(GetPawn()); CourtyardPawn && CourtyardPawn->FollowCamera)
+    {
+        if (Stage==ERainStage::Courtyard)
+            RainCourtyardView::Apply(*CourtyardPawn->FollowCamera);
+        else
+            CourtyardPawn->FollowCamera->PostProcessSettings.AutoExposureBias=-1.f;
+    }
     ActiveFriend=INDEX_NONE;
     bStageTravelError=false;
     HideStreamedStages();

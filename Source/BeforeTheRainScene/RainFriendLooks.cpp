@@ -148,10 +148,6 @@ bool AddProps(AActor& Anchor, const FLook& Look)
     // Positions are in the same forward-facing frame as the interaction anchor.
     const FLinearColor Chalk(.72f,.66f,.56f,1.f);
     const FLinearColor Reflective(.73f,.65f,.22f,1.f);
-    const auto Strap=[&](FVector P,float Length,FLinearColor Color,float Slant=0.f)
-    {
-        Part(Shapes.Box,P,{1.7,3.2,Length},Color,FRotator(0,0,Slant));
-    };
     const auto Folder=[&](FVector P,FLinearColor Cover)
     {
         Box(P,{6,22,30},Cover);
@@ -164,14 +160,13 @@ bool AddProps(AActor& Anchor, const FLook& Look)
         Box(P+FVector(Size.X*.51,0,3),{2,Size.Y*.86,5},Ink);
         Box(P+FVector(0,0,Size.Z*.5+3),{4,Size.Y*.44,5},Metal);
     };
-    const auto Apron=[&](float Chest,float Waist,FLinearColor Color)
+    const auto Apron=[&](float Waist,FLinearColor Color)
     {
-        Box({Chest,0,103},{2.3,29,23},Color);
-        Part(Shapes.Box,{Waist,0,74},{2,33,36},Color,FRotator(6,0,0));
-        Box({Waist+1,0,77},{1.5,17,11},Ink);
-        Box({Waist,0,91},{3,38,4},Color);
-        Strap({Chest-3,-10,124},24,Color,-18);
-        Strap({Chest-3,10,124},24,Color,18);
+        // A close-fitting half apron avoids long, unattached shoulder pieces
+        // across the different outfit rigs and proportions.
+        Part(Shapes.Box,{Waist,0,76},{1.4,27,25},Color,FRotator(6,0,0));
+        Box({Waist+.9,0,78},{.8,11,8},Ink);
+        Box({Waist,0,89},{2,29,3},Color);
     };
     switch (Look.Prop)
     {
@@ -179,13 +174,13 @@ bool AddProps(AActor& Anchor, const FLook& Look)
         Part(Shapes.Tube,{8,32,76},{11,11,65},Accent,FRotator(0,0,-13));
         Tube({8,25,108},{12,12,6},Ink);
         Box({18,9,102},{3,15,13},Accent);
-        Strap({17,-7,119},38,Ink,20);
+        Tube({8,37,48},{12,12,4},Ink);
         break;
     case EProp::Trainer:
         Bag({14,48,14},{26,36,27},Accent);
-        Strap({13,-17,132},19,Accent,-6);
-        Strap({13,17,132},19,Accent,6);
-        Strap({19,0,133},22,Ink,0);
+        Box({28,47,18},{2,15,4},Metal);
+
+
         Tube({22,0,119},{8,8,3},Ink);
         Box({24,0,119},{1,5,3},Lens);
         break;
@@ -196,7 +191,6 @@ bool AddProps(AActor& Anchor, const FLook& Look)
         break;
     case EProp::Laptop:
         Bag({8,32,86},{10,29,33},Ink);
-        Strap({17,-2,118},65,Ink,30);
         Box({14,34,92},{1,12,3},Accent);
         Box({15,28,92},{1,2,2},Lens);
         break;
@@ -204,8 +198,8 @@ bool AddProps(AActor& Anchor, const FLook& Look)
         Bag({16,41,19},{33,35,36},Accent);
         Box({34,38,26},{1,16,13},Chalk);
         Box({35,38,28},{1,10,2},Ink);
-        Strap({16,-12,121},27,Reflective,-12);
-        Strap({16,12,121},27,Reflective,12);
+        Box({33,48,16},{1,9,3},Reflective);
+        Box({33,32,16},{1,9,3},Reflective);
         break;
     case EProp::FitKit:
         Bag({14,44,13},{36,24,25},Accent);
@@ -217,16 +211,16 @@ bool AddProps(AActor& Anchor, const FLook& Look)
         Box({23,17,112},{12,22,16},Ink);
         Part(Shapes.Tube,{31,17,113},{15,15,12},Lens,FRotator(90,0,0));
         Box({23,22,121},{7,7,4},Accent);
-        Strap({17,-7,125},31,Accent,24);
+        Box({21,26,107},{2,5,4},Metal);
         break;
     case EProp::Pizza:
-        Apron(20,16,Accent);
+        Apron(15,Accent);
         Bag({18,42,19},{35,42,36},Accent);
         Box({21,42,40},{30,31,5},Paper);
         Box({35,42,40},{2,24,2},Ink);
         break;
     case EProp::Keys:
-        Apron(19,16,Accent);
+        Apron(15,Accent);
         Bag({13,24,77},{9,14,17},Ink);
         Part(Shapes.Tube,{24,20,79},{8,8,1.3},Metal,FRotator(90,0,0));
         Box({24,17,73},{2,2,9},Reflective);
@@ -234,26 +228,23 @@ bool AddProps(AActor& Anchor, const FLook& Look)
         break;
     case EProp::Commute:
         Bag({10,37,62},{12,28,33},Ink);
-        Strap({20,-4,130},23,Accent,-14);
         Box({21,2,115},{2,9,12},Chalk);
         Box({23,2,116},{.8,5,2},Accent);
         break;
     case EProp::PhotoTote:
         Bag({12,27,76},{13,26,30},Accent);
-        Strap({14,13,112},47,Ink,-9);
         Box({21,25,87},{1,12,8},Lens);
         break;
     case EProp::Practicum:
         Bag({-13,2,102},{13,28,34},Accent);
-        Strap({13,-12,122},35,Accent,-10);
-        Strap({13,12,122},35,Accent,10);
+
+
         Folder({16,21,94},Accent);
         break;
     case EProp::FlashBook:
         Folder({15,24,84},Accent);
         Box({20,26,91},{1,13,3},Accent);
         Box({12,-15,96},{4,10,9},Accent);
-        Strap({14,12,119},29,Accent,-18);
         break;
     case EProp::Receipts:
         Folder({16,20,92},Accent);
@@ -262,7 +253,7 @@ bool AddProps(AActor& Anchor, const FLook& Look)
         Box({21,19,100},{.7,6,1},Ink);
         break;
     case EProp::ClassArt:
-        Apron(22,18,Accent);
+        Apron(16,Accent);
         Folder({15,27,84},Accent);
         // Three colored marks and an extra window drawn on the station card.
         Box({20,23,87},{1,4,6},Reflective);

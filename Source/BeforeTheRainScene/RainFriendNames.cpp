@@ -64,10 +64,12 @@ public:
         FRotator ViewRot;
         PC->GetPlayerViewPoint(ViewLoc,ViewRot);
         Focus=RainFriends::Nearby(*Player);
+        const bool bTalking=Focus!=INDEX_NONE && PC->GetStageTravelHint().ToString().Contains(TEXT("\n"));
         struct FCandidate { int32 Index; FVector2D Point; double Distance; };
         TArray<FCandidate,TInlineAllocator<RainFriends::Count>> Candidates;
         for (int32 Index=0; Index<RainFriends::Count; ++Index)
         {
+            if (bTalking && Index!=Focus) continue;
             if (!Actors[Index].IsValid()) Actors[Index]=RainFriends::Find(*PC->GetWorld(),Index);
             const AActor* NPC=Actors[Index].Get();
             if (!NPC) continue;
