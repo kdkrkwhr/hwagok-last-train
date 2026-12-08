@@ -161,6 +161,7 @@ private:
     UPROPERTY(Transient) TArray<TObjectPtr<ARainActionCharacter>> PartyPawns;
     EGamePlayMode BeforeMenu = EGamePlayMode::HubDialogue;
     bool bChangingMode = false;
+    bool bMenuOwnsPause = false;
     FTimerHandle DoorCutTimer;
     FTimerHandle DoorRevealTimer;
     TWeakObjectPtr<AActor> TravelDestination;

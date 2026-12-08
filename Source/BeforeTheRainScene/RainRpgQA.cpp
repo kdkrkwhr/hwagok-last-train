@@ -1,6 +1,7 @@
 #include "RainPlayController.h"
 #if WITH_EDITOR
 #include "EngineUtils.h"
+#include "Containers/Ticker.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "InputKeyEventArgs.h"
@@ -565,28 +566,43 @@ void ARainPlayController::RunRpgQA()
             InputKey(FInputKeyEventArgs(GEngine->GameViewport->Viewport,FInputDeviceId::CreateFromInternalId(0),
                 EKeys::Escape,Event,FPlatformTime::Cycles64()));
         };
-        FTimerHandle Open, ReleaseOpen, Shot, Close, ReleaseClose, Observe;
-        GetWorldTimerManager().SetTimer(Open,FTimerDelegate::CreateWeakLambda(this,[Escape]{
-            Escape(IE_Pressed);
-        }),.25f,false);
-        GetWorldTimerManager().SetTimer(ReleaseOpen,FTimerDelegate::CreateWeakLambda(this,[Escape]{
-            Escape(IE_Released);
-        }),.48f,false);
-        GetWorldTimerManager().SetTimer(Shot,FTimerDelegate::CreateWeakLambda(this,[this,Member,Finish]{
-            if (GetPlayMode()!=EGamePlayMode::UIMenu || !bShowMouseCursor || GetPawn()!=Member)
-                return Finish(false,TEXT("Escape must open the menu without replacing the pawn"));
-            FScreenshotRequest::RequestScreenshot(TEXT("Hwagok-Game-Menu"),true,false,false,FIntRect(),true);
-        }),.85f,false);
-        GetWorldTimerManager().SetTimer(Close,FTimerDelegate::CreateWeakLambda(this,[Escape]{
-            Escape(IE_Pressed);
-        }),1.35f,false);
-        GetWorldTimerManager().SetTimer(ReleaseClose,FTimerDelegate::CreateWeakLambda(this,[Escape]{
-            Escape(IE_Released);
-        }),1.57f,false);
-        GetWorldTimerManager().SetTimer(Observe,FTimerDelegate::CreateWeakLambda(this,[this,Member,Finish]{
-            const bool bResumed=GetPlayMode()==EGamePlayMode::ActionCombat && !bShowMouseCursor && GetPawn()==Member;
-            Finish(bResumed,TEXT("Escape opened the menu and resumed the same playable scene"));
-        }),1.9f,false);
+        // World timers stop with the world. Inject Escape from a ticker that also runs while paused.
+        const TWeakObjectPtr<ARainPlayController> WeakSelf(this);
+        const TWeakObjectPtr<APawn> WeakMember(Member);
+        FTSTicker::GetCoreTicker().AddTicker(TEXT("RainMenuPauseQA"),0.f,
+            [WeakSelf,WeakMember,Escape,Finish,Step=0,Elapsed=0.f,PausedAt=0.0](float Delta) mutable
+        {
+            auto* PC=WeakSelf.Get();
+            if (!PC || !WeakMember.IsValid()) { Finish(false,TEXT("menu lost its playable character")); return false; }
+            Elapsed+=Delta;
+            if (Elapsed<.25f) return true;
+            Elapsed=0.f;
+            switch (Step++)
+            {
+            case 0: Escape(IE_Pressed); return true;
+            case 1:
+                Escape(IE_Released);
+                if (PC->GetPlayMode()!=EGamePlayMode::UIMenu || !PC->bShowMouseCursor || PC->GetPawn()!=WeakMember.Get())
+                { Finish(false,TEXT("Escape must open the menu without replacing the pawn")); return false; }
+                if (!PC->GetWorld()->IsPaused())
+                { Finish(false,TEXT("world still runs while the Escape menu is open")); return false; }
+                PausedAt=PC->GetWorld()->GetTimeSeconds();
+                FScreenshotRequest::RequestScreenshot(TEXT("Hwagok-Game-Menu"),true,false,false,FIntRect(),true);
+                return true;
+            case 2:
+                if (FMath::Abs(PausedAt-PC->GetWorld()->GetTimeSeconds())>KINDA_SMALL_NUMBER)
+                { Finish(false,TEXT("puzzle and combat timers must not advance behind the menu")); return false; }
+                Escape(IE_Pressed);
+                return true;
+            default:
+                Escape(IE_Released);
+                Finish(PC->GetPlayMode()==EGamePlayMode::ActionCombat && !PC->bShowMouseCursor &&
+                    PC->GetPawn()==WeakMember.Get() && !PC->GetWorld()->IsPaused() &&
+                    PC->GetWorld()->GetTimeSeconds()>PausedAt,
+                    TEXT("Escape paused game time and resumed the same pawn"));
+                return false;
+            }
+        });
         return;
     }
     if (FParse::Param(FCommandLine::Get(), TEXT("RainFeatureCapture")))

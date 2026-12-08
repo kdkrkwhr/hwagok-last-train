@@ -22,7 +22,7 @@ Unreal Engine 5.8으로 만든 싱글 플레이 3인칭 액션 RPG 프로토타�
 
 ![김씨가 화곡역 승강장에서 전투하는 장면](docs/images/combat-kim.png)
 
-[남자 김씨 외형 선택 화면](docs/images/kim-last-train.png)
+[남자 김씨 외형 선택 화면](docs/images/kim-last-train.png) · [일시정지 화면](docs/images/pause-menu.png) · [막차 객차 화면](docs/images/chapter-one-ending.png)
 
 
 ## 플레이 흐름

@@ -73,22 +73,27 @@ public:
             const AActor* NPC=Actors[Index].Get();
             if (!NPC) continue;
             const double Distance=FVector::DistSquared2D(NPC->GetActorLocation(),Player->GetActorLocation());
-            if (Distance>FMath::Square(570.)) continue;
-                        const float CrownHeight=NPC->ActorHasTag(TEXT("RainDressedFriend")) ? RainFriendLooks::HeadHeight(Index) : 198.f;
-            const FVector Head=NPC->GetActorLocation()+FVector(0,0,CrownHeight*NPC->GetActorScale3D().Z);
+            // Distant labels compete with the goal card and can expose people around a corner.
+            if (Distance>FMath::Square(345.)) continue;
+            const float CrownHeight=NPC->ActorHasTag(TEXT("RainDressedFriend")) ? RainFriendLooks::HeadHeight(Index) : 198.f;
+            const double HeightAboveFloor=CrownHeight*NPC->GetActorScale3D().Z;
+            const FVector Head=NPC->GetActorLocation()+FVector(0,0,HeightAboveFloor);
             FVector2D Pixel;
             if (!PC->ProjectWorldLocationToScreen(Head,Pixel,false)) continue;
             const FVector2D Point(Pixel.X*Size.X/Width,Pixel.Y*Size.Y/Height);
             if (Point.X<50. || Point.X>Size.X-50. || Point.Y<42. || Point.Y>Size.Y-64.) continue;
             FCollisionQueryParams Query(SCENE_QUERY_STAT(RainNpcNameOcclusion),false,Player);
-            if (PC->GetWorld()->LineTraceTestByChannel(ViewLoc,Head,ECC_Visibility,Query)) continue;
+            Query.AddIgnoredActor(NPC);
+            const FVector Torso=NPC->GetActorLocation()+FVector(0,0,HeightAboveFloor*.73);
+            if (PC->GetWorld()->LineTraceTestByChannel(ViewLoc,Head,ECC_Visibility,Query) ||
+                PC->GetWorld()->LineTraceTestByChannel(ViewLoc,Torso,ECC_Visibility,Query)) continue;
             Candidates.Add({Index,Point,Index==Focus?-1.:Distance});
         }
         Candidates.Sort([](const FCandidate& A,const FCandidate& B) { return A.Distance<B.Distance; });
         TArray<FVector2D,TInlineAllocator<8>> Kept;
         for (const FCandidate& Row : Candidates)
         {
-            if (Kept.Num()>=4) break;
+            if (Kept.Num()>=3) break;
             if (Kept.ContainsByPredicate([&Row](const FVector2D& Other)
                 { return FMath::Abs(Row.Point.X-Other.X)<91. && FMath::Abs(Row.Point.Y-Other.Y)<32.; })) continue;
             Points[Row.Index]=Row.Point;

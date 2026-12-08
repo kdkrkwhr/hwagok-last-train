@@ -35,3 +35,10 @@ UnrealEditor.exe BeforeTheRainScene.uproject /Game/RainBookshopDialogue -game -R
 ## 제외한 자료
 
 로컬 저장/설정, 에디터 캐시, 패키징 결과, 원본 맵·Blueprint·모델·음원 등을 제외했습니다. NPC의 게임 내 이름은 하나의 목록을 사용하며 실행 옵션에 따라 바뀌지 않습니다.
+
+## 1챕터 회귀 점검
+
+- `-RainOpeningQA` / `-RainOpeningSkipQA`: 15명 등장, 시간 역행 연출과 건너뛰기 후 같은 플레이 흐름.
+- `-RainRpgQA -RainMenuCapture`: 실제 Escape 입력으로 메뉴를 열고, 열린 동안 월드 시각이 멈춘 뒤 다시 Escape로 같은 캐릭터와 시간이 재개되는지 확인합니다.
+- `-RainRpgQA -RainSearchQA -RainTrackZeroQA -RainTrackArtQA -RainChapterShot`: 단서, 오답, 문의 잠금·재진입, 승차와 객차 충돌을 확인합니다.
+- `-RainRpgJourneyQA`: 선택 전투의 경비 둘·보스·보상·복귀·재입장 경로를 확인합니다.

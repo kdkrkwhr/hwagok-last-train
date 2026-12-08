@@ -226,8 +226,8 @@ void ARainExitFourQuest::BuildTrackZero()
     Sign({0,-24,298},-90,TEXT("HWAGOK  /  NIGHT SERVICE"),13,ChalkPanel);
     Sign({0,-24,280},-90,TEXT("00  /  LAST TRAIN"),27,TrainIvory);
     TrackClock=Sign({0,-24,248},-90,TEXT("23:59"),22,AlertAmber);
-    Part({651,177,178},{10,243,78},Tunnel);
-    TrackCabinSign=Sign({642,177,178},180,TEXT("02  /  HWAGOK"),25,TrainIvory);
+    Part({651,177,209},{10,217,88},Tunnel);
+    TrackCabinSign=Sign({642,197,221},180,TEXT("02  /  HWAGOK"),17,TrainIvory);
     for(float X : {-418.f,0.f,418.f})
     {
         Part({X,180,271},{190,28,7},TrainIvory);
@@ -280,12 +280,12 @@ void ARainExitFourQuest::BuildTrackZero()
         Detail({X,181,265},{195,36,6},Gasket);
         Detail({X,181,261},{179,24,4},ChalkPanel);
     }
-    Detail({644,177,230},{4,243,8},TrimMetal);
+    Detail({644,177,256},{4,217,5},TrimMetal);
     Detail({643,177,109},{4,209,5},LineViolet);
     Detail({643,82,168},{4,8,221},Gasket);
     Detail({643,272,168},{4,8,221},Gasket);
-    Sign({638,177,212},180,TEXT("LAST TRAIN  /  CAR 02"),13,ChalkPanel);
-    Sign({638,177,138},180,TEXT("NEXT STOP  --"),14,TrimMetal);
+    Sign({638,197,246},180,TEXT("LAST TRAIN  /  CAR 02"),10,ChalkPanel);
+    Sign({638,177,190},180,TEXT("NEXT STOP  --"),12,TrimMetal);
     MountDetails();
 
     const FVector Door=TrackEntrance()-GetActorLocation();
@@ -444,7 +444,7 @@ bool ARainExitFourQuest::InteractTrack(APawn& Pawn)
             bChapterEnded=true;
             TrackVisitor.Reset();
             Move(Pawn,TrackSpot(TrackCabin),0.f);
-            TrackCabinSign->SetText(FText::FromString(TEXT("CHAPTER 01  /  END")));
+            TrackCabinSign->SetText(FText::FromString(TEXT("CHAPTER 01 END")));
             TrackCabinSign->SetTextRenderColor(MintSignal);
             for (const auto& Door : TrackDoors)
             {

@@ -84,9 +84,9 @@ bool ARainPlayController::ShowAvatarSelection()
         Lamp->RegisterComponent();
         Lamp->SetWorldLocation(Floor+Point);
     };
-    Light({198,-82,193},FLinearColor(1.f,.94f,.85f),1700.f,true);
-    Light({65,180,144},FLinearColor(.56f,.91f,1.f),1400.f);
-    Light({-100,-80,218},FLinearColor(.50f,.83f,.82f),1225.f);
+    Light({219,-115,190},FLinearColor(1.f,.93f,.86f),1150.f,true);
+    Light({91,198,151},FLinearColor(.75f,.88f,1.f),830.f);
+    Light({-100,-87,214},FLinearColor(.54f,.83f,.89f),1130.f);
     Lead->SetActorLocationAndRotation(At,FRotator::ZeroRotator,false,nullptr,ETeleportType::ResetPhysics);
 
     Lead->SetActorHiddenInGame(false);

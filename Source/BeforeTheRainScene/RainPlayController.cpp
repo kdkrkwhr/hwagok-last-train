@@ -438,9 +438,22 @@ bool ARainPlayController::SwitchPlayMode(EGamePlayMode NewMode)
     TGuardValue<bool> Guard(bChangingMode,true);
     if (NewMode == EGamePlayMode::UIMenu)
     {
-        if (IsStageLoading()) HideStreamedStages();
+        if (bRpgFlow && GetNetMode()==NM_Standalone)
+        {
+            // Preserve the live state of puzzles and encounters under the modal menu.
+            if (!GetWorld()->IsPaused())
+            {
+                if (!SetPause(true)) return false;
+                bMenuOwnsPause=true;
+            }
+        }
+        else if (IsStageLoading()) HideStreamedStages();
         BeforeMenu = Previous;
-        if (auto* CurrentMember=Cast<ARainActionCharacter>(GetPawn())) {CurrentMember->StopJumping();CurrentMember->CancelCombat();}
+        if (auto* CurrentMember=Cast<ARainActionCharacter>(GetPawn()))
+        {
+            CurrentMember->StopJumping();
+            if (!GetWorld()->IsPaused()) CurrentMember->CancelCombat();
+        }
     }
     else if (Previous == EGamePlayMode::UIMenu && NewMode != BeforeMenu)
     {
@@ -457,6 +470,11 @@ bool ARainPlayController::SwitchPlayMode(EGamePlayMode NewMode)
         else return false;
     }
 
+    if (Previous==EGamePlayMode::UIMenu && bMenuOwnsPause)
+    {
+        if (GetWorld()->IsPaused() && !SetPause(false)) return false;
+        bMenuOwnsPause=false;
+    }
     State->SetPlayMode(NewMode);
     Hub->SetInterfaceMode(NewMode);
     ApplyInput(NewMode);
@@ -575,7 +593,7 @@ void ARainPlayController::SetupInputComponent()
 {
     Super::SetupInputComponent();
     InputComponent->BindAction(TEXT("RainToggleMode"), IE_Pressed, this, &ARainPlayController::TogglePlayMode);
-    InputComponent->BindAction(TEXT("RainMenu"), IE_Pressed, this, &ARainPlayController::ToggleMenu);
+    InputComponent->BindAction(TEXT("RainMenu"), IE_Pressed, this, &ARainPlayController::ToggleMenu).bExecuteWhenPaused=true;
     InputComponent->BindAction(TEXT("RainJump"), IE_Pressed, this, &ARainPlayController::JumpPressed);
     InputComponent->BindAction(TEXT("RainJump"), IE_Released, this, &ARainPlayController::JumpReleased);
     InputComponent->BindAction(TEXT("RainDodge"), IE_Pressed, this, &ARainPlayController::DodgePressed);

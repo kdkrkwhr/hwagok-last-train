@@ -572,7 +572,7 @@ void ARainDialogueGameMode::BuildDialogue()
             [
                 SNew(SBox).WidthOverride_Lambda([PC] {
                     int32 W=0,H=0; PC->GetViewportSize(W,H);
-                    return FOptionalSize(FMath::Clamp(W*.70f,270.f,875.f));
+                    return FOptionalSize(FMath::Clamp(W*.61f,250.f,720.f));
                 }).Visibility_Lambda([Talking] { return Talking() ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
                 [
                     SNew(SBorder).BorderImage(&RainExplorationUi::Panel).Padding(FMargin(23,14,23,17))
@@ -600,7 +600,7 @@ void ARainDialogueGameMode::BuildDialogue()
                         + SVerticalBox::Slot().AutoHeight().Padding(0,0,0,6)
                         [ Label(LOCTEXT("MenuSeries","화곡역 막차"),13,Accent,true) ]
                         + SVerticalBox::Slot().AutoHeight().Padding(0,0,0,16)
-                        [ Label(LOCTEXT("MenuTitle","게임 메뉴"),29,Paper,true) ]
+                        [ Label(TAttribute<FText>::CreateLambda([PC]{ return PC->GetWorld()->IsPaused() ? LOCTEXT("MenuPaused","일시정지") : LOCTEXT("MenuTitle","게임 메뉴"); }),29,Paper,true) ]
                         + SVerticalBox::Slot().AutoHeight().Padding(0,0,0,10)
                         [ Label(LOCTEXT("ControlsTitle","조작 방법"),14,Muted,true) ]
                         + SVerticalBox::Slot().AutoHeight().Padding(0,0,0,7)
