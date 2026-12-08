@@ -1,4 +1,5 @@
 #include "RainFriends.h"
+#include "RainFriendLooks.h"
 #include "Animation/AnimationAsset.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
@@ -106,7 +107,7 @@ void Spawn(UWorld& World, const AActor& Start)
     for (int32 I=0; I<Count; ++I)
     {
         const int32 Body=I>=10 ? 1 : 0;
-        if (!Models[Body] || !Idles[Body]) continue;
+
         const FVector Spot=Origin+FVector(Spots[I].X, Spots[I].Y,0);
         FHitResult Floor;
         if (!World.LineTraceSingleByObjectType(Floor, Spot+FVector(0,0,12), Spot-FVector(0,0,225),
@@ -124,6 +125,17 @@ void Spawn(UWorld& World, const AActor& Start)
         NPC->SetActorScale3D(FVector(.95+(I%5)*.025));
         auto* Mesh=NPC->GetSkeletalMeshComponent();
         Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        if (RainFriendLooks::Dress(World,*NPC,I,Face+(I%3-1)*12.f))
+        {
+            NPC->Tags.Add(TEXT("RainDressedFriend"));
+            ++Created;
+            continue;
+        }
+        if (!Models[Body] || !Idles[Body])
+        {
+            NPC->Destroy();
+            continue;
+        }
         Mesh->SetSkeletalMesh(Models[Body]);
         Mesh->PlayAnimation(Idles[Body],true);
         if (Mesh->GetSingleNodeInstance())

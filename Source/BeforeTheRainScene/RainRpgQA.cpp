@@ -36,6 +36,8 @@ void ARainPlayController::RunRpgQA()
         const FString Display = RainFriends::Name(Index).ToString();
         if (!NPC || NPC==Member || Seen.Contains(Display) || RainFriends::Role(Index).IsEmpty() || RainFriends::Line(Index).IsEmpty())
             return Finish(false, TEXT("15 distinct colocated NPC records are required"));
+        if (!NPC->ActorHasTag(TEXT("RainDressedFriend")))
+            return Finish(false,TEXT("NPC must have a human model and distinctive role props"));
         Seen.Add(Display);
     }
     if (GetViewTarget()!=Member)

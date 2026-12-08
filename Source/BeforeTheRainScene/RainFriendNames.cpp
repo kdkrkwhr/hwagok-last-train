@@ -1,4 +1,5 @@
 #include "RainFriends.h"
+#include "RainFriendLooks.h"
 #include "RainPlayController.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
@@ -72,7 +73,8 @@ public:
             if (!NPC) continue;
             const double Distance=FVector::DistSquared2D(NPC->GetActorLocation(),Player->GetActorLocation());
             if (Distance>FMath::Square(570.)) continue;
-            const FVector Head=NPC->GetActorLocation()+FVector(0,0,198.*NPC->GetActorScale3D().Z);
+                        const float CrownHeight=NPC->ActorHasTag(TEXT("RainDressedFriend")) ? RainFriendLooks::HeadHeight(Index) : 198.f;
+            const FVector Head=NPC->GetActorLocation()+FVector(0,0,CrownHeight*NPC->GetActorScale3D().Z);
             FVector2D Pixel;
             if (!PC->ProjectWorldLocationToScreen(Head,Pixel,false)) continue;
             const FVector2D Point(Pixel.X*Size.X/Width,Pixel.Y*Size.Y/Height);
