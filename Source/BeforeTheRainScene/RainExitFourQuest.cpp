@@ -8,6 +8,10 @@
 #include "Components/StaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Kismet/GameplayStatics.h"
+#include "RainPlayController.h"
+#include "Sound/SoundWaveProcedural.h"
+#include "Components/AudioComponent.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -168,6 +172,7 @@ bool ARainExitFourQuest::Build()
     Number->RegisterComponent();
     BuildClockLoop();
     BuildLastTrainSearch();
+    BuildTrackZero();
     return true;
 }
 
@@ -180,7 +185,9 @@ void ARainExitFourQuest::Tick(float DeltaSeconds)
         SlidingPanel->SetRelativeLocation(FVector(-80+FMath::SmoothStep(0.f,1.f,Slide)*130,-456,0));
     }
     TickClockLoop(DeltaSeconds);
-    if (Slide>=1.f && !bLoopRunning) SetActorTickEnabled(false);
+    TickTrackZero(DeltaSeconds);
+    const bool bTrackActive=(!bTrackCleared && TrackVisitor.IsValid()) || (bTrackCleared && TrackDoorSlide<1.f);
+    if (Slide>=1.f && !bLoopRunning && !bTrackActive) SetActorTickEnabled(false);
 }
 
 int32 ARainExitFourQuest::ClueCount() const
@@ -201,6 +208,7 @@ void ARainExitFourQuest::HeardFriend(int32 Index)
 }
 FText ARainExitFourQuest::Objective() const
 {
+    if (bSearchReturned) return TrackObjective();
     if (bLoopReward) return SearchObjective();
     if (bHasMap) return ClockObjective();
     if (bOpen) return LOCTEXT("FindMap","열린 통로에 들어가 노선도 조각을 찾자");
@@ -212,12 +220,15 @@ FText ARainExitFourQuest::Objective() const
 
 FText ARainExitFourQuest::Title() const
 {
+    if (bChapterEnded) return LOCTEXT("ChapterEnd","1챕터 완료 · 화곡역 막차");
+    if (bSearchReturned) return LOCTEXT("TrackTitle","0번 선로");
     if (bLoopReward) return LOCTEXT("SearchTitle","막차 수색");
     return bHasMap ? LOCTEXT("ClockTitle","23:58의 반복") : LOCTEXT("ExitTitle","사라진 4번 출구");
 }
 
 FText ARainExitFourQuest::Hint(const APawn& Pawn) const
 {
+    if (const FText Track=TrackHint(Pawn); !Track.IsEmpty()) return Track;
     if (const FText Search=SearchHint(Pawn); !Search.IsEmpty()) return Search;
     if (const FText Clock=ClockHint(Pawn); !Clock.IsEmpty()) return Clock;
     const bool bExit=Near(Pawn,ChamberSpot(-294),95.f);
@@ -249,7 +260,7 @@ void ARainExitFourQuest::Move(APawn& Pawn,const FVector& Destination,float Yaw)
     {
         Member->GetCharacterMovement()->StopMovementImmediately();
         Member->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
-        Member->SetWorkshopCamera(IsInLoop(Pawn) || IsInSearch(Pawn));
+        Member->SetWorkshopCamera(IsInLoop(Pawn) || IsInSearch(Pawn) || IsOnTrack(Pawn));
         if (auto* Arm=Cast<URainRpgCameraArm>(Member->CameraBoom.Get())) Arm->ResetRecovery();
     }
     if (auto* PC=Cast<APlayerController>(Pawn.GetController()))
@@ -267,7 +278,7 @@ void ARainExitFourQuest::Move(APawn& Pawn,const FVector& Destination,float Yaw)
 
 bool ARainExitFourQuest::Interact(APawn& Pawn)
 {
-    if (InteractSearch(Pawn) || InteractClock(Pawn)) return true;
+    if (InteractTrack(Pawn) || InteractSearch(Pawn) || InteractClock(Pawn)) return true;
     if (Near(Pawn,ChamberSpot(-294),95.f))
     {
         Move(Pawn,WindowSpot()+FVector(0,145,0),90.f);
@@ -307,3 +318,4 @@ bool ARainExitFourQuest::Interact(APawn& Pawn)
 
 #include "RainClockLoop.inl"
 #include "RainLastTrainSearch.inl"
+#include "RainTrackZero.inl"

@@ -6,6 +6,16 @@
 - 화곡역 테스트: 승강장 진입 후 전투, 전리품 획득 및 재방문.
 - 화곡역 간판이 보이는 입구, NPC 대화 네 장과 외형 캡처 두 장, 전투 한 장은 에셋을 갖춘 로컬 프로젝트에서 캡처했습니다. 공개 저장소만으로 위 테스트를 실행할 수는 없습니다.
 
+## 1챕터 완료 검증
+
+에셋이 있는 Windows 프로젝트에서 Unreal을 게임 모드로 실행합니다. 세 퍼즐부터 수첩 반환 전 잠금, 오답 신호, 재입장, 직접 탑승 및 엔딩까지 연결합니다. 테스트 폰을 상호작용 지점으로 이동시켜 실제 F 입력 핸들러를 호출하며, 수동 전 구간 플레이나 패키징을 대신하지는 않습니다.
+
+```text
+UnrealEditor.exe BeforeTheRainScene.uproject /Game/RainBookshopDialogue -game -RainRpgQA -RainSearchQA -RainTrackZeroQA -RainPublicPreview
+```
+
+이 챕터의 퍼즐 진행은 게임을 종료할 때 저장되지 않습니다.
+
 ## 제외한 자료
 
 개인 NPC 이름 파일과 로컬 저장/설정, 에디터 캐시, 패키징 결과, 원본 맵·Blueprint·모델·음원 등을 제외했습니다. 공개 캡처는 -RainPublicPreview 옵션으로 이름 입력 파일을 읽지 않으며, 별칭으로 표시되는지도 검증합니다.

@@ -118,7 +118,7 @@ void ARainPlayController::RunRpgQA()
         auto* Quest=ARainExitFourQuest::Find(*GetWorld());
         if (!Quest || Quest->ClueCount()!=0 || Quest->IsOpen())
             return Finish(false,TEXT("exit four quest must start locked"));
-        auto At=[&](FVector Floor)
+        auto At=[Member](FVector Floor)
         {
             if (auto* Body=Cast<ARainActionCharacter>(Member))
                 Body->GetCharacterMovement()->StopMovementImmediately();
@@ -275,6 +275,12 @@ void ARainPlayController::RunRpgQA()
                     return Finish(false,TEXT("correct locker retrieves an item, not automatic delivery"));
                 At(Quest->SearchSpot(5)); InteractPressed();
                 if (!Quest->IsInside(*Member)) return Finish(false,TEXT("return to passage with recovered item"));
+                if (FParse::Param(FCommandLine::Get(),TEXT("RainTrackZeroQA")))
+                {
+                    At(Quest->TrackEntrance()); InteractPressed();
+                    if (Quest->IsOnTrack(*Member) || !GetStageTravelHint().ToString().Contains(TEXT("주인에게 먼저")))
+                        return Finish(false,TEXT("carrying the notebook alone cannot unlock track zero"));
+                }
                 At(Quest->ChamberSpot(-294)); InteractPressed();
                 const auto DeliverTo=[&](int32 Index)
                 {
@@ -295,6 +301,80 @@ void ARainPlayController::RunRpgQA()
                 if (!DeliverTo(7) || Quest->IsSearchDone() || !DeliverTo(8) || !Quest->IsSearchDone() ||
                     !GetStageTravelHint().ToString().Contains(TEXT("회송")))
                     return Finish(false,TEXT("only the observer NPC accepts the notebook and reveals the next lead"));
+                if (FParse::Param(FCommandLine::Get(),TEXT("RainTrackZeroQA")))
+                {
+                    if (!Quest->ActorHasTag(TEXT("RainTrackZeroInstalled")))
+                        return Finish(false,TEXT("the returned notebook must unlock a playable platform and ending"));
+                    At(NearOdd); InteractPressed();
+                    At(Quest->TrackEntrance()); InteractPressed();
+                    if (!Quest->IsOnTrack(*Member) || GetPawn()!=Member)
+                        return Finish(false,TEXT("returned notebook must unlock track zero with the same pawn"));
+                    GetWorldTimerManager().ClearTimer(DoorCutTimer);
+                    GetWorldTimerManager().ClearTimer(DoorRevealTimer);
+                    TravelDestination.Reset();
+                    SetViewTarget(Member);
+                    At(Quest->TrackSpot(4)); InteractPressed();
+                    if (Quest->IsChapterEnded()) return Finish(false,TEXT("boarding requires a valid signal"));
+                    At(Quest->TrackSpot(1)); InteractPressed();
+                    if (Quest->IsTrackCleared() || !GetStageTravelHint().ToString().Contains(TEXT("23:58")))
+                        return Finish(false,TEXT("the right signal before rewind cannot open the doors"));
+                    At(Quest->TrackSpot(0)+FVector(0,105,0));
+                    SetControlRotation(FRotator(-3,43,0));
+                    FTimerHandle PlatformFrame;
+                    GetWorldTimerManager().SetTimer(PlatformFrame,FTimerDelegate::CreateWeakLambda(this,[this,Quest,Member,At,Finish]
+                    {
+                        if (!Quest->TrackRewound()) return Finish(false,TEXT("clock must rewind during normal gameplay tick"));
+                        if (FParse::Param(FCommandLine::Get(),TEXT("RainChapterShot")))
+                            FScreenshotRequest::RequestScreenshot(TEXT("Hwagok-Track-Zero"),true,false,false,FIntRect(),true);
+                        FTimerHandle Signal;
+                        GetWorldTimerManager().SetTimer(Signal,FTimerDelegate::CreateWeakLambda(this,[this,Quest,Member,At,Finish]
+                        {
+                            At(Quest->TrackSpot(0)); InteractPressed();
+                            At(Quest->TrackSpot(2)); InteractPressed();
+                            if (Quest->IsTrackCleared() || !GetStageTravelHint().ToString().Contains(TEXT("운행수첩과 다르다")))
+                                return Finish(false,TEXT("neither partial signal match opens the gate"));
+                            At(Quest->TrackSpot(1)); InteractPressed();
+                            if (!Quest->IsTrackCleared() || Quest->IsChapterEnded())
+                                return Finish(false,TEXT("correct signal at 23:58 opens the gate but does not board"));
+                            At(Quest->TrackSpot(4)); InteractPressed();
+                            if (Quest->IsChapterEnded()) return Finish(false,TEXT("moving doors cannot be boarded"));
+                            At(Quest->TrackSpot(3)); InteractPressed();
+                            if (Quest->IsOnTrack(*Member) || !Quest->IsInside(*Member))
+                                return Finish(false,TEXT("platform can return to the passage"));
+                            At(Quest->TrackEntrance()); InteractPressed();
+                            if (!Quest->IsOnTrack(*Member) || !Quest->IsTrackCleared())
+                                return Finish(false,TEXT("reentry preserves solved signal"));
+                            At(Quest->TrackSpot(4));
+                            FTimerHandle Board;
+                            GetWorldTimerManager().SetTimer(Board,FTimerDelegate::CreateWeakLambda(this,[this,Quest,Member,Finish]
+                            {
+                                InteractPressed();
+                                const FVector Cabin=Quest->TrackSpot(5);
+                                const FVector Boarded=Member->GetActorLocation();
+                                if (!Quest->IsChapterEnded() || GetPawn()!=Member || FVector::Dist2D(Boarded,Cabin)>5 ||
+                                    !Quest->Title().ToString().Contains(TEXT("완료")))
+                                    return Finish(false,TEXT("explicit F boards the real carriage and completes chapter"));
+                                FHitResult Floor;
+                                if (!GetWorld()->LineTraceSingleByChannel(Floor,Cabin+FVector(0,0,30),Cabin-FVector(0,0,45),ECC_Visibility))
+                                    return Finish(false,TEXT("the boarded carriage must have a solid floor"));
+                                InteractPressed();
+                                if (!Quest->IsChapterEnded() || FVector::Dist2D(Boarded,Member->GetActorLocation())>5)
+                                    return Finish(false,TEXT("repeated F must not replay boarding"));
+                                SetControlRotation(FRotator(-4,0,0));
+                                FTimerHandle EndFrame;
+                                GetWorldTimerManager().SetTimer(EndFrame,FTimerDelegate::CreateWeakLambda(this,[this,Finish]
+                                {
+                                    if (FParse::Param(FCommandLine::Get(),TEXT("RainChapterShot")))
+                                        FScreenshotRequest::RequestScreenshot(TEXT("Hwagok-Chapter-One-Ending"),true,false,false,FIntRect(),true);
+                                    FTimerHandle Done;
+                                    GetWorldTimerManager().SetTimer(Done,FTimerDelegate::CreateWeakLambda(this,[Finish]
+                                    { Finish(true,TEXT("chapter: all three earlier puzzles, clock, wrong signals, door lock, reentry, boarding, solid carriage")); }),.8f,false);
+                                }),1.2f,false);
+                            }),1.05f,false);
+                        }),.4f,false);
+                    }),3.5f,false);
+                    return;
+                }
                 if (FParse::Param(FCommandLine::Get(),TEXT("RainSearchShot")))
                 {
                     At(NearOdd); InteractPressed();

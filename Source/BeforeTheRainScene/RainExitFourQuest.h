@@ -39,6 +39,13 @@ public:
     int32 SolvedLoops() const { return LoopRound; }
     bool HasMidnightTicket() const { return bLoopReward; }
 
+    FVector TrackEntrance() const;
+    FVector TrackSpot(int32 Index) const;
+    bool IsOnTrack(const APawn& Pawn) const;
+    bool TrackRewound() const;
+    bool IsTrackCleared() const { return bTrackCleared; }
+    bool IsChapterEnded() const { return bChapterEnded; }
+
     FVector SearchEntrance() const;
     FVector SearchSpot(int32 Index) const;
     bool IsInSearch(const APawn& Pawn) const;
@@ -47,6 +54,23 @@ public:
     int32 SearchClueCount() const;
     FText SearchFriendLine(int32 Index) const;
 private:
+    void BuildTrackZero();
+    void TickTrackZero(float DeltaSeconds);
+    void SetTrackClock();
+    void TrackCue(APawn& Pawn,bool bBoarding);
+    FText TrackObjective() const;
+    FText TrackHint(const APawn& Pawn) const;
+    bool InteractTrack(APawn& Pawn);
+    bool bTrackCleared=false;
+    bool bChapterEnded=false;
+    float TrackTime=0.f;
+    float TrackDoorSlide=0.f;
+    TWeakObjectPtr<APawn> TrackVisitor;
+    UPROPERTY() TObjectPtr<UTextRenderComponent> TrackClock;
+    UPROPERTY() TObjectPtr<UTextRenderComponent> TrackCabinSign;
+    UPROPERTY() TArray<TObjectPtr<UTextRenderComponent>> TrackSignals;
+    UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> TrackDoors;
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> TrackThreshold;
     bool bReadSearchRegister=false;
     bool bReadSearchSeal=false;
     bool bHasRunLog=false;
